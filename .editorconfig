@@ -1,3 +1,7 @@
 [*.{yml,yaml,json}]
 indent_style = space
 indent_size = 2
+
+[*.py]
+# Same length as in black/ruff:
+max_line_length = 88
