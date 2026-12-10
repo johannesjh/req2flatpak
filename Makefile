@@ -1,6 +1,5 @@
-.PHONY: run
-run:
-	poetry run req2flatpak
+.PHONY: build
+build: lint test docs
 
 .PHONY: lint
 lint:
@@ -18,3 +17,8 @@ test-no-flatpak:
 .PHONY: docs
 docs:
 	poetry run sphinx-build -v -b html docs/source docs/build/html
+
+.PHONY: run
+run:
+	poetry run req2flatpak
+
