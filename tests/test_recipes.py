@@ -13,6 +13,7 @@ from req2flatpak import (
     FlatpakGenerator,
     PlatformFactory,
     PypiClient,
+    RequirementsFilter,
     RequirementsParser,
 )
 
@@ -309,7 +310,7 @@ class FlatpakRuntimeRecipeTest(RecipeTestCase):
         # The platform knows the python packages that the runtime provides.
         # Leave out the requirements that the runtime already satisfies:
         requirements = RequirementsParser.parse_file("requirements.txt")
-        requirements = platform.without_installed(requirements)
+        requirements = RequirementsFilter.omit_installed(requirements, platform)
 
         releases = PypiClient.get_releases(requirements)
         downloads = {

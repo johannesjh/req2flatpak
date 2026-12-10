@@ -229,15 +229,21 @@ If you skip a package, then check whether you also want to skip its dependencies
 If the packages are skipped because the runtime provides them,
 read the platform from the runtime, see :ref:`choosing the target platform <api-choose-target-platform>`.
 This platform knows the python packages that the runtime provides.
-``platform.without_installed(requirements)`` leaves out the requirements
+``RequirementsFilter.omit_installed(requirements, platform)`` leaves out the requirements
 that the runtime provides in exactly the same version.
-Requirements with another version, and packages that the runtime does not provide, are kept:
+Requirements with another version, and packages that the runtime does not provide, are kept.
+To check a single requirement, use ``RequirementsFilter.is_installed(requirement, platform)``:
 
 .. literalinclude:: ../../tests/test_recipes.py
    :start-after: recipe_flatpak_runtime_start
    :end-before: recipe_flatpak_runtime_end
    :language: python
    :dedent:
+
+Documentation of all methods provided by the ``RequirementsFilter`` class:
+
+.. autoclass:: RequirementsFilter
+   :members:
 
 
 

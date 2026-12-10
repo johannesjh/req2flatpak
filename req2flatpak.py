@@ -121,31 +121,6 @@ class Platform:
     installed_packages: dict[str, str] = field(default_factory=dict)
     """The python packages that are already installed, as a dict of name to version."""
 
-    def without_installed(
-        self, requirements: Iterable[Requirement]
-    ) -> list[Requirement]:
-        """
-        Return the requirements that are not already installed on this platform.
-
-        Helper method to filter a list of requirements, omitting those that come installed as part of the platform.
-        Requirements are omitted if they have the same normalized package name and same version as what comes installed.
-        """
-        installed = {
-            canonicalize_name(name): version
-            for name, version in self.installed_packages.items()
-        }
-
-        def is_installed(requirement: Requirement) -> bool:
-            version = installed.get(canonicalize_name(requirement.package))
-            if version is None:
-                return False
-            try:
-                return Version(version) == Version(requirement.version)
-            except InvalidVersion:
-                return version == requirement.version
-
-        return [r for r in requirements if not is_installed(r)]
-
 
 @dataclass(frozen=True)
 class Download(Requirement):
@@ -704,6 +679,40 @@ class RequirementsParser:
         else:
             req_txt = pathlib.Path(file).read_text(encoding="utf-8")
         return cls.parse_string(req_txt)
+
+
+class RequirementsFilter:
+    """Filters requirements, for example to omit those that a platform already provides."""
+
+    @classmethod
+    def is_installed(cls, requirement: Requirement, platform: Platform) -> bool:
+        """
+        Return True if the requirement is already installed on the platform.
+
+        A requirement is installed if the platform has a package with the same normalized name and the same version.
+        """
+        installed = {
+            canonicalize_name(name): version
+            for name, version in platform.installed_packages.items()
+        }
+        version = installed.get(canonicalize_name(requirement.package))
+        if version is None:
+            return False
+        try:
+            return Version(version) == Version(requirement.version)
+        except InvalidVersion:
+            return version == requirement.version
+
+    @classmethod
+    def omit_installed(
+        cls, requirements: Iterable[Requirement], platform: Platform
+    ) -> list[Requirement]:
+        """
+        Return the requirements that are not already installed on the platform.
+
+        Requirements are omitted if they have the same normalized package name and same version as what comes installed.
+        """
+        return [r for r in requirements if not cls.is_installed(r, platform)]
 
 
 # Cache typealias

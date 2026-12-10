@@ -23,7 +23,8 @@ Features:
   Existing files keep working.
 - The new methods ``FlatpakGenerator.write_build_module_as_json`` and ``FlatpakGenerator.write_build_module_as_yaml``
   save a build module to a file or a stream. The commandline interface uses them.
-- ``Platform.without_installed(requirements)`` leaves out the requirements that are installed already in the same version.
+- ``RequirementsFilter.omit_installed(requirements, platform)`` leaves out the requirements that are installed already in the same version.
+  ``RequirementsFilter.is_installed(requirement, platform)`` checks a single requirement.
 - The page about the commandline interface now describes the whole workflow, from pinning requirements to including the build module in a manifest.
 - The recipes page is dissolved: the commandline interface page (``cli``) and the python API page (``api``) each contain their own how-tos,
   and the new FAQ page answers common questions and links to them.

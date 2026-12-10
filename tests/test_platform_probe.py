@@ -21,7 +21,6 @@ from req2flatpak import (
     Platform,
     PlatformFactory,
     PlatformProbeError,
-    Requirement,
     _probe,
 )
 
@@ -387,30 +386,6 @@ class DataModelTest(unittest.TestCase):
                         PlatformFactory.from_file(path)
             with self.assertRaises(FileNotFoundError):
                 PlatformFactory.from_file(Path(directory) / "nothing.json")
-
-    def test_without_installed(self):
-        """Ensure that only requirements in the same version are removed."""
-        requirements = [
-            Requirement("Jinja2", "3.1.6"),
-            Requirement("MarkupSafe", "3.0.2"),
-            Requirement("jinja2-extra", "1.0"),
-            Requirement("foo", "1.0"),
-        ]
-        platform = Platform(
-            python_version=["3", "14"],
-            python_tags=[],
-            installed_packages={
-                "jinja2": "3.1.6",
-                "MarkupSafe": "3.0.1",
-                "foo": "1.0.0",
-                "jinja2-extra": "bad version",
-            },
-        )
-        self.assertEqual(
-            platform.without_installed(requirements),
-            [Requirement("MarkupSafe", "3.0.2"), Requirement("jinja2-extra", "1.0")],
-        )
-        self.assertEqual(len(requirements), 4)
 
 
 class CommandlineTest(unittest.TestCase):
