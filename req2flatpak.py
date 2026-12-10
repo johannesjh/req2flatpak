@@ -70,15 +70,14 @@ except ImportError:
 # =============================================================================
 
 
-class InvalidWheelFilename(Exception):
-    """An invalid wheel filename was found, users should refer to PEP 427."""
-
-
 def tags_from_wheel_filename(filename: str) -> set[str]:
     """
     Parse a wheel filename into a list of compatible platform tags.
 
     Implemented using functionality from ``packaging.utils.parse_wheel_filename``.
+
+    :raises packaging.utils.InvalidWheelFilename: if the filename is invalid
+        (a subclass of ``ValueError``).
     """
     _, _, _, tags = parse_wheel_filename(filename)
     return {str(tag) for tag in tags}
