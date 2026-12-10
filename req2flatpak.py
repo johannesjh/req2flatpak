@@ -147,11 +147,6 @@ class Platform:
         return [r for r in requirements if not is_installed(r)]
 
 
-def _platform_as_dict(platform: Platform) -> dict[str, Any]:
-    """Return a platform as dict, leaving out the fields that have no value."""
-    return {key: value for key, value in asdict(platform).items() if value}
-
-
 @dataclass(frozen=True)
 class Download(Requirement):
     """Represents a python package download."""
@@ -1113,7 +1108,7 @@ def main():  # pylint: disable=too-many-branches
                 parser.error(str(error))
         else:
             platform = PlatformFactory.from_current_interpreter()
-        info = _platform_as_dict(platform)
+        info = asdict(platform)
         with _open_output(options.outfile) as output_stream:
             if options.yaml and yaml is not None:
                 yaml.dump(

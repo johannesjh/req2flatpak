@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from dataclasses import asdict
 from pathlib import Path
 from unittest.mock import patch
 
@@ -324,8 +325,15 @@ class DataModelTest(unittest.TestCase):
         self.assertIsNone(platform.runtime)
         self.assertEqual(platform.installed_packages, {})
         self.assertEqual(
-            req2flatpak._platform_as_dict(platform),
-            {"python_version": ["3", "14"], "python_tags": ["py3-none-any"]},
+            asdict(platform),
+            {
+                "python_version": ["3", "14"],
+                "python_tags": ["py3-none-any"],
+                "arch": None,
+                "glibc_version": None,
+                "runtime": None,
+                "installed_packages": {},
+            },
         )
 
     def test_old_files_load_unchanged(self):
@@ -351,7 +359,7 @@ class DataModelTest(unittest.TestCase):
         """Ensure that object, JSON and object give the same platform."""
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "x.platforminfo.json"
-            path.write_text(json.dumps(req2flatpak._platform_as_dict(self.platform)))
+            path.write_text(json.dumps(asdict(self.platform)))
             self.assertEqual(PlatformFactory.from_file(path), self.platform)
 
     def test_yaml(self):
@@ -360,9 +368,7 @@ class DataModelTest(unittest.TestCase):
             self.skipTest("pyyaml is not installed")
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "x.platforminfo.yaml"
-            path.write_text(
-                req2flatpak.yaml.dump(req2flatpak._platform_as_dict(self.platform))
-            )
+            path.write_text(req2flatpak.yaml.dump(asdict(self.platform)))
             self.assertEqual(PlatformFactory.from_file(path), self.platform)
 
     def test_invalid_files(self):
@@ -427,10 +433,14 @@ class CommandlineTest(unittest.TestCase):
         return code, stdout.getvalue(), stderr.getvalue()
 
     def test_platform_info_without_ref_is_unchanged(self):
-        """Ensure that the current platform is described, without the new fields."""
+        """Ensure that the current platform is described, with the new fields empty."""
         code, stdout, _ = self.run_main("--platform-info")
         self.assertEqual(code, 0)
-        self.assertEqual(set(json.loads(stdout)), {"python_version", "python_tags"})
+        info = json.loads(stdout)
+        self.assertIsNone(info["arch"])
+        self.assertIsNone(info["glibc_version"])
+        self.assertIsNone(info["runtime"])
+        self.assertEqual(info["installed_packages"], {})
 
     def test_platform_info_for_runtime(self):
         """Ensure that the platform of a runtime is printed, and --user is passed."""
@@ -501,7 +511,7 @@ class TargetPlatformsTest(unittest.TestCase):
         self.file = Path(directory.name) / "gnome.platforminfo.json"
         self.file.write_text(
             json.dumps(
-                req2flatpak._platform_as_dict(
+                asdict(
                     Platform(
                         python_version=["3", "14", "9"],
                         python_tags=["cp314-cp314-manylinux_2_44_x86_64"],
