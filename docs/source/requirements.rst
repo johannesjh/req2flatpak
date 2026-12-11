@@ -6,12 +6,6 @@ Specifying Requirements
 req2flatpak expects fully resolved and pinned requirements.
 This page explains what that means and how to create them.
 
-TODO Related content that currently lives elsewhere and may be moved here:
-
-- ``cli.rst``: label ``pinning-requirements`` (pinning with ``uv pip compile`` / ``pip-compile``)
-- ``api.rst``: label ``api-requirements`` and the note on ``RequirementsParser``
-- ``faq.rst``: "What can I do if my requirements are not pinned?"
-
 
 Creating a fully resolved and pinned requirements file
 ------------------------------------------------------

@@ -89,24 +89,21 @@ they are required if the runtime is installed in more than one.
 As an example, the following commands install the GNOME runtime in branch ``51``
 and read its platform information:
 
-.. code-block:: bash
-
-   flatpak install --user flathub org.gnome.Platform//51
-   req2flatpak --platform-info org.gnome.Platform//51 --user -o org.gnome.Platform-51-x86_64.platforminfo.json
+.. literalinclude:: ../../tests/test_docs_cli.py
+   :start-after: docs_cli_platform_info_start
+   :end-before: docs_cli_platform_info_end
+   :prepend: flatpak install --user flathub org.gnome.Platform//51
+   :language: bash
+   :dedent:
 
 To read the platform for another runtime architecture than the one of your machine,
-for example aarch64 on an x86_64 machine, install the runtime for this architecture as well.
+for example aarch64 on an x86_64 machine, install the runtime for this architecture as well
+(its ref is, for example, ``org.gnome.Platform/aarch64/51``),
+and run the same command with this ref.
 Your machine must be able to run programs of the other architecture, which needs an emulator.
 Without an emulator, req2flatpak stops with an error (flatpak reports ``Exec format error``).
 As an example, on Ubuntu and Debian the package ``qemu-user-binfmt`` provides such an emulator.
 After installing it, you can read platform information of, for example, the aarch64 runtime, even if you are on an x86 machine.
-For example:
-
-.. code-block:: bash
-
-   sudo apt install qemu-user-binfmt
-   flatpak install --user flathub org.gnome.Platform/aarch64/51
-   req2flatpak --platform-info org.gnome.Platform/aarch64/51 --user -o org.gnome.Platform-51-aarch64.platforminfo.json
 
 We recommend to check the recorded platform info files into your repository.
 This way the platform information does not need to be re-generated every time that you run req2flatpak,
@@ -126,20 +123,11 @@ To read infos from a pre-recorded platform info file, pass it as target platform
 
 A platform info file looks like this:
 
-.. code:: json
-
-   {
-     "python_version": ["3", "14", "9"],
-     "python_tags": [
-       "cp314-cp314-manylinux_2_44_x86_64",
-       "cp314-cp314-manylinux_2_43_x86_64",
-       "..."
-     ],
-     "arch": "x86_64",
-     "glibc_version": "2.44",
-     "runtime": "org.gnome.Platform//51",
-     "installed_packages": {"jinja2": "3.1.6", "packaging": "26.3"}
-   }
+.. literalinclude:: ../../tests/test_docs_cli.py
+   :start-after: docs_cli_platform_info_file_start
+   :end-before: docs_cli_platform_info_file_end
+   :language: json
+   :dedent:
 
 \...note that the list of tags has been shortened in the above output
 because the list of tags is more than a thousand lines long.
@@ -162,11 +150,11 @@ The option ``-o`` writes the build module to a file.
 As an example, the following command uses the two platform info files from the previous step
 and writes the build module to ``python3-packages.json``:
 
-.. code-block:: bash
-
-   req2flatpak -r requirements.txt \
-     -t org.gnome.Platform-51-x86_64.platforminfo.json org.gnome.Platform-51-aarch64.platforminfo.json \
-     -o python3-packages.json
+.. literalinclude:: ../../tests/test_docs_cli.py
+   :start-after: docs_cli_generate_start
+   :end-before: docs_cli_generate_end
+   :language: bash
+   :dedent:
 
 Note that the commandline interface installs all packages of your requirements file,
 including packages that the runtime provides already.
@@ -226,13 +214,14 @@ Once you have your requirements ready
 you may still want to skip specific packages or otherwise tweak req2flatpak's output.
 You can can this in a pre-processing step as follows.
 
-For example, to skip ``jinja2`` and ``markupsafe``:
+For example, to skip ``jinja2`` and ``markupsafe``
+(this edits ``requirements.txt`` in place, so work on a copy if you want to keep the original):
 
-.. code-block:: bash
-
-   # skip packages as a pre-processing step
-   grep -v -i -E '^(jinja2|markupsafe)==' requirements.txt > requirements-flatpak.txt
-   req2flatpak -r requirements-flatpak.txt -t org.gnome.Platform-51-x86_64.platforminfo.json
+.. literalinclude:: ../../tests/test_docs_cli.py
+   :start-after: docs_cli_skip_start
+   :end-before: docs_cli_skip_end
+   :language: bash
+   :dedent:
 
 If you skip a package, then check whether you also want to skip its dependencies.
 
@@ -249,10 +238,11 @@ which makes pip install a package even if a package of the same name is already 
 The commandline interface has no option for this,
 but you can post-process the generated build module, for example with ``sed``:
 
-.. code-block:: bash
-
-   req2flatpak -r requirements.txt -t org.gnome.Platform-51-x86_64.platforminfo.json \
-     | sed 's/pip3 install/pip3 install --ignore-installed/' > python3-packages.json
+.. literalinclude:: ../../tests/test_docs_cli.py
+   :start-after: docs_cli_pip_options_start
+   :end-before: docs_cli_pip_options_end
+   :language: bash
+   :dedent:
 
 
 Documentation of Commandline Options
