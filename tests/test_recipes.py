@@ -301,17 +301,17 @@ class FlatpakRuntimeRecipeTest(RecipeTestCase):
     def recipe(self):
         """Show how to read the platform from a runtime, and how to skip packages it provides."""
         # recipe_flatpak_runtime_start
-        # The runtime must be installed. Its ref has the form NAME/ARCH/BRANCH,
-        # and an empty ARCH means the architecture of this machine:
+        # Read platform info from a flatpak runtime,
+        # including what packages come pre-installed with the runtime:
         platform = PlatformFactory.from_flatpak_runtime(
             "org.gnome.Platform//51", installation="user"
         )
 
-        # The platform knows the python packages that the runtime provides.
-        # Leave out the requirements that the runtime already satisfies:
+        # Skip requirements that the runtime already satisfies:
         requirements = RequirementsParser.parse_file("requirements.txt")
         requirements = RequirementsFilter.omit_installed(requirements, platform)
 
+        # Now proceed as usual to create the flatpak build module:
         releases = PypiClient.get_releases(requirements)
         downloads = {
             DownloadChooser.wheel_or_sdist(release, platform) for release in releases

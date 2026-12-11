@@ -29,9 +29,11 @@ Getting Started
 ---------------
 
 1. Start from a ``requirements.txt`` file in which all requirements are resolved
-   and pinned to exact versions (tools like pip-compile, uv or poetry can create it).
+   and pinned to exact versions (tools like uv pip-compile can create it
+   and req2flatpak's documentation gives hints how to do that for building a flatpak'ed app).
 
-2. Write a script like the following exemplary `build_module.py`:
+2. Write a script that calls req2flatpak,
+   which you can name, for example, `build_module.py`:
 
    .. code:: python
 
@@ -46,8 +48,6 @@ Getting Started
       downloads = [req2flatpak.DownloadChooser.wheel_or_sdist(r, platform) for r in releases]
       req2flatpak.FlatpakGenerator.write_build_module_as_json("python3-packages.json", requirements, downloads)
 
-   Why write your own script? - 
-   Because in the long run, a script gives you much more flexibility than if you were just using the CLI.
    Now you can run your script with ``uv run build_module.py``
    to generate a flatpak build module ``python3-packages.json`` for your app.
 
@@ -58,7 +58,7 @@ For more information, and for other ways of installing and using req2flatpak, se
 CLI or Python API?
 ------------------
 
-req2flatpak can be used in two ways.
+req2flatpak can be used in one of two ways.
 
 - The python API is more flexible.
   It lets you modify the data and the behavior in each step, in a short script of your own.

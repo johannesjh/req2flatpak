@@ -15,21 +15,22 @@ in order to install python packages on a specific flatpak target platform.
 .. literalinclude:: ../../tests/test_getting_started.py
    :start-after: example_getting_started_start
    :end-before: example_getting_started_end
+   :prepend: #!/usr/bin/env -S uv run --script
    :language: python
    :dedent:
 
 The code starts with a header that declares req2flatpak as a dependency,
 so that you can run the script with ``uv run``, which installs req2flatpak automatically.
-It continues with the imports from req2flatpak that you need.
+It imports req2flatpak.
 It then uses req2flatpak to generate a build module in five steps:
 
+#. read the requirements, i.e., what python packages need to be installed,
 #. define the target platforms,
-#. specify the python packages to be installed,
 #. query PyPI about available downloads,
 #. choose downloads that are compatible with the target platforms,
 #. generate the flatpak-builder build module and save it to a file.
 
-...if you include the resulting build module in a flatpak build,
+If you then include the resulting build module in a flatpak build,
 the module will install the required packages.
 
 
@@ -39,139 +40,46 @@ For further details, see section :ref:`Customization`
 and the sections below.
 
 The following sections explain in detail how you can use req2flatpak's python api in your custom script.
-For further inspiration you can also have a look at how req2flatpak's :py:meth:`~req2flatpak.main` method is implemented.
+For further inspiration you can also have a look at how req2flatpak's ``main`` function is implemented.
 
 
 
-Specifying Target Platforms
----------------------------
+.. _Customization:
 
-A target platform describes everything that pip (or req2flatpak) needs to know
-when choosing package downloads to install on this platform.
+Detailed Example with Customization Options
+-------------------------------------------
 
-Platforms
-^^^^^^^^^
-
-Target platforms are represented in req2flatpak as a dataclass, as follows.
-
-.. currentmodule:: req2flatpak
-
-.. autoclass:: Platform
-   :members:
-   :undoc-members:
-
-There are many options how to create platform objects.
-You can create platform objects any way you wish in your script.
-And you can use functionality from req2flatpak, as described below.
-
-
-PlatformFactory
-^^^^^^^^^^^^^^^
-
-The PlatformFactory provides methods for creating platform objects.
+Using req2flatpak's Python API gives many options for customization.
+In your script, you have all the freedom in the world to modify each step as you see fit.
 
 For example:
 
-.. literalinclude:: ../../tests/test_platform_factory.py
-   :start-after: example_usage1_start
-   :end-before: example_usage1_end
+.. literalinclude:: ../../tests/test_req2flatpak.py
+   :start-after: example_customization1_start
+   :end-before: example_customization1_end
    :language: python
    :dedent:
 
 
-.. _api-choose-target-platform:
 
-There are three ways to specify a target platform with the ``PlatformFactory``.
-Use the python version of the flatpak runtime, for example 3.14 if the runtime ships python 3.14.
-Wheels that are built for another python version typically cannot be installed.
-If you build for more than one platform, create one platform object for each platform.
-
-**From a platform string.**
-The quickest way is a platform string in the format ``<python version>-<architecture>``,
-for example ``cp314-x86_64`` or ``cp314-aarch64``.
-Such a platform is an approximation:
-req2flatpak estimates the wheel tags that the system supports,
-and the platform does not know which python packages are installed on the system.
-
-.. literalinclude:: ../../tests/test_recipes.py
-   :start-after: recipe_platforms_start
-   :end-before: recipe_platforms_end
-   :language: python
-   :dedent:
-
-.. _api-manylinux-max:
-
-The estimated tags cover glibc versions up to 2.35 by default.
-If the target platform has a newer glibc, set ``manylinux_max`` as shown above.
-Reading the platform from a runtime (next) avoids estimating.
-
-**From a flatpak runtime.**
-To be exact, read the platform from the flatpak runtime that you build for.
-The runtime must be installed already.
-req2flatpak runs a small probe inside the runtime,
-which reads the python version, the glibc version, the wheel tags
-and the python packages that the runtime provides.
-The ref of the runtime has the form ``NAME/ARCH/BRANCH``,
-where an empty ``ARCH`` means the architecture of this machine.
-
-.. literalinclude:: ../../tests/test_recipes.py
-   :start-after: recipe_flatpak_runtime_start
-   :end-before: The platform knows
-   :language: python
-   :dedent:
-
-**From a platform info file.**
-A platform that was read from a runtime can be saved to a platform info file
-(``req2flatpak --platform-info REF``, see :doc:`cli`),
-which you can check into your repository.
-Then your build does not need the runtime to be installed:
-
-.. literalinclude:: ../../tests/test_recipes.py
-   :start-after: recipe_platform_info_start
-   :end-before: recipe_platform_info_end
-   :language: python
-   :dedent:
-
-For reproducible and exact results, read the platform from the runtime once,
-save it to a platform info file, and use this file as target platform.
-Use a platform string if you only want to try something out quickly.
-
-
-Documentation of all methods provided by the ``PlatformFactory`` class:
-
-.. autoclass:: PlatformFactory
-   :members:
-
-.. autoexception:: PlatformProbeError
-
+.. currentmodule:: req2flatpak
 
 .. _api-requirements:
 
-Specifying Package Requirements
--------------------------------
+Reading Requirements
+--------------------
 
-A requirement describes the name and exact version of a python package that shall be installed.
+This section explains how you can read and use requirements in req2flatpak.
+Important note:
+req2flatpak does not resolve or pin dependencies.
+Instead it expects fully resolved and pinned requirements.
+See :ref:`specifying-requirements` for what that means and how to create them.
 
-To provide some context, there are many options for how you may want to manage requirements in your projects.
-You will most likely want to use additional tools such as poetry or pip-compile in addition to req2flatpak.
-The reason for this is that req2flatpak, by design, does not resolve or freeze dependencies.
-In other words, req2flatpak does not resolve or freeze abstract requirement specifications (such as, e.g., ``packaging >= 24.1``) to specific version numbers (such as, e.g., ``packaging==24.2``).
-Instead, you need to provide specific ("frozen") version numbers to req2flatpak. 
-You can use tools such 
-`pip-compile <https://pypi.org/project/pip-tools/>`__ or
-`poetry export <https://pypi.org/project/poetry-plugin-export/>`__
-(or ``uv pip compile``)
-to resolve and freeze dependencies and to export them into a requirements.txt file.
-Resolve the versions for the python version of the flatpak runtime, not for your development machine,
-for example with the option ``--python-version`` of ``uv pip compile``.
-This is where req2flatpak comes into play. 
-It can read your requirements.txt file and convert it into a flatpak-builder build module.
-  
 
 Requirements
 ^^^^^^^^^^^^
 
-Package requirements are represented in req2flatpak as a dataclass, as follows:
+Requirements are represented in req2flatpak as a dataclass, as follows:
 
 .. autoclass:: Requirement
    :members:
@@ -203,19 +111,18 @@ For example, it will not accept a package version specification such as ``reques
 Instead, it expects all versions to be pinned using the ``==`` operator, such as, e.g., ``requests == 2.0``.
 Otherwise, it raises an error.
 
-.. _api-skip-packages:
 
-Skipping packages
-^^^^^^^^^^^^^^^^^
+.. _api-tweak-requirements:
 
-There are several reasons why you may not want req2flatpak to install a package.
+Refining or tweaking requirements
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+There are several reasons why you may want req2flatpak to skip a package.
 For example, the flatpak runtime or the base app already provides it,
-you install it in another way, or you do not need it in your flatpak.
-(Check the runtime that your app runs on, not the SDK that it is built in, because the SDK contains more packages.)
+or you want install it in another way, or you do not need it in your flatpak.
 
-req2flatpak installs exactly the packages that are in your list of requirements.
-To skip packages, filter the list before querying PyPI.
-The filter can use any criterion, and you can also add requirements, for example build dependencies:
+In your script, you are free to modify the list of packages as you wish,
+as shown in the following example.
 
 .. literalinclude:: ../../tests/test_recipes.py
    :start-after: recipe_skip_start
@@ -223,16 +130,27 @@ The filter can use any criterion, and you can also add requirements, for example
    :language: python
    :dedent:
 
-A fully pinned ``requirements.txt`` also lists the dependencies of your packages.
-If you skip a package, then check whether you also want to skip its dependencies.
 
-If the packages are skipped because the runtime provides them,
-read the platform from the runtime, see :ref:`choosing the target platform <api-choose-target-platform>`.
-This platform knows the python packages that the runtime provides.
-``RequirementsFilter.omit_installed(requirements, platform)`` leaves out the requirements
-that the runtime provides in exactly the same version.
-Requirements with another version, and packages that the runtime does not provide, are kept.
-To check a single requirement, use ``RequirementsFilter.is_installed(requirement, platform)``:
+.. _api-skip-packages:
+
+Skipping packages that the runtime already provides
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+A common need is to skip packages that are already pre-installed in the target platform.
+This should primarily be done in a pre-processing step
+(as recommended and described in :ref:`specifying requirements <api-requirements>`)
+because req2flatpak does not resolve or pin requirements.
+
+Once you have your requirements ready
+(i.e., fully resolved, pinned, and fitting to your target platform),
+you can tweak them in your script as you wish or need for your specific app build.
+You can find helper methods in req2flatpak's :class:`RequirementsFilter` class for that purpose:
+
+.. autoclass:: RequirementsFilter
+   :members:
+
+For example, you can use the :class:`RequirementsFilter` class
+to omit requirements that come pre-installed in the platform as follows:
 
 .. literalinclude:: ../../tests/test_recipes.py
    :start-after: recipe_flatpak_runtime_start
@@ -240,11 +158,104 @@ To check a single requirement, use ``RequirementsFilter.is_installed(requirement
    :language: python
    :dedent:
 
-Documentation of all methods provided by the ``RequirementsFilter`` class:
 
-.. autoclass:: RequirementsFilter
+
+Specifying Target Platforms
+---------------------------
+
+A target platform describes everything that pip (or req2flatpak) needs to know
+when choosing package downloads to install on this platform.
+
+Platforms
+^^^^^^^^^
+
+Target platforms are represented in req2flatpak as a dataclass, as follows.
+
+.. currentmodule:: req2flatpak
+
+.. autoclass:: Platform
+   :members:
+   :undoc-members:
+
+You can create platform objects any way you wish in your script.
+The :class:`PlatformFactory` class provides some methods to help you with that.
+
+
+
+PlatformFactory
+^^^^^^^^^^^^^^^
+
+The PlatformFactory provides methods for creating platform objects.
+
+For example:
+
+.. literalinclude:: ../../tests/test_platform_factory.py
+   :start-after: example_usage1_start
+   :end-before: example_usage1_end
+   :language: python
+   :dedent:
+
+
+.. _api-choose-target-platform:
+
+There are three ways to specify a target platform with the ``PlatformFactory``.
+From a platform string, from a flatpak runtime, and from a platform info file.
+
+**1. From a platform string.**
+The quickest way is a platform string in the format ``<python version>-<architecture>``,
+for example ``cp314-x86_64`` or ``cp314-aarch64``.
+Such a platform is an approximation:
+req2flatpak estimates the wheel tags that the system platform will likely support.
+For example:
+
+.. literalinclude:: ../../tests/test_recipes.py
+   :start-after: recipe_platforms_start
+   :end-before: recipe_platforms_end
+   :language: python
+   :dedent:
+
+
+**2. From a flatpak runtime.**
+For more precise platform infos, it is better to read them straight from the platform that you are targeting.
+This is done using the :meth:`PlatformFactory.from_flatpak_runtime` method.
+
+The installatation prerequisites are:
+
+- The flatpak runtime platform must be installed on your machine (because req2flatpak will run a small probe inside the runtime platform)
+- If you want to read info from another architecture, you will need to have quemu installed.
+
+For example:
+
+.. literalinclude:: ../../tests/test_recipes.py
+   :start-after: recipe_flatpak_runtime_start
+   :end-before: recipe_flatpak_runtime_end
+   :language: python
+   :dedent:
+
+
+**3. From a platform info file.**
+A platform that was previously read from a flatpak runtime platform
+and that was then saved to a file can be read and reused.
+For example:
+
+.. literalinclude:: ../../tests/test_recipes.py
+   :start-after: recipe_platform_info_start
+   :end-before: recipe_platform_info_end
+   :language: python
+   :dedent:
+
+Recommendation:
+For reproducible and exact build results, read the platform from the runtime once,
+save it to a platform info file, and use this file as target platform.
+Use a platform string if you only want to try something out quickly.
+
+
+Documentation of all the methods provided by the ``PlatformFactory`` class:
+
+.. autoclass:: PlatformFactory
    :members:
 
+.. autoexception:: PlatformProbeError
 
 
 Querying Package Indices for Available Releases
@@ -462,25 +473,3 @@ Documentation of all methods provided by the ``FlatpakGenerator`` class:
 .. autoclass:: FlatpakGenerator
    :members:
 
-
-.. _Customization:
-
-Customization Options
----------------------
-
-Using req2flatpak's Python API gives many options for customization. 
-You have all the freedom in the world to modify each step as you see fit.
-
-For example:
-
-.. literalinclude:: ../../tests/test_req2flatpak.py
-   :start-after: example_customization1_start
-   :end-before: example_customization1_end
-   :language: python
-   :dedent:
-
-
-More examples of how to customize req2flatpak are in the sections above,
-for example how to prefer source packages over wheels (:ref:`source packages <api-source-packages>`),
-how to skip packages (:ref:`skipping packages <api-skip-packages>`),
-and how to pass additional options to the ``pip install`` command (:ref:`pip options <api-pip-options>`).

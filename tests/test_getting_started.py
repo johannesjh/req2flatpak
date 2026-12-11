@@ -40,23 +40,17 @@ class GettingStartedTest(unittest.TestCase):
         # /// script
         # dependencies = ["req2flatpak"]
         # ///
-        from req2flatpak import (
-            DownloadChooser,
-            FlatpakGenerator,
-            PlatformFactory,
-            PypiClient,
-            RequirementsParser,
-        )
+        import req2flatpak
 
-        platforms = [PlatformFactory.from_string("cp314-x86_64")]
-        requirements = RequirementsParser.parse_file("requirements.txt")
-        releases = PypiClient.get_releases(requirements)
+        requirements = req2flatpak.RequirementsParser.parse_file("requirements.txt")
+        platforms = [req2flatpak.PlatformFactory.from_string("cp314-x86_64")]
+        releases = req2flatpak.PypiClient.get_releases(requirements)
         downloads = {
-            DownloadChooser.wheel_or_sdist(release, platform)
+            req2flatpak.DownloadChooser.wheel_or_sdist(release, platform)
             for release in releases
             for platform in platforms
         }
-        FlatpakGenerator.write_build_module_as_json(
+        req2flatpak.FlatpakGenerator.write_build_module_as_json(
             "python3-packages.json", requirements, downloads
         )
         # example_getting_started_end

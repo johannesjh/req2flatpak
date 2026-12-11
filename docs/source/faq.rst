@@ -66,7 +66,7 @@ In this case, req2flatpak needs to know the glibc (manylinux) version of your ta
 The best way for you to specify this information is to read this platform info from the flatpak runtime.
 
 - **CLI:** :ref:`From a flatpak runtime <cli-platform-from-runtime>` and :ref:`from a platform info file <cli-platform-from-file>`
-- **API:** :ref:`Argument manylinux_max <api-manylinux-max>`, or read the platform from the runtime
+- **API:** :ref:`Choosing the target platform <api-choose-target-platform>` (argument ``manylinux_max``, or read the platform from the runtime)
 
 
 How do I prefer source packages over binary wheels?

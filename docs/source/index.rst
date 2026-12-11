@@ -9,6 +9,7 @@ req2flatpak Documentation
 
    introduction
    installation
+   requirements
    api
    cli
    faq

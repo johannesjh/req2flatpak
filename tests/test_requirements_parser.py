@@ -21,6 +21,7 @@ class ExampleUsageTest(unittest.TestCase):
     def example_usage(self):
         """Demonstrates how to parse a requirements.txt file."""
         # example_usage1_start
+        # Read requirements from a requirements.txt file:
         requirements = RequirementsParser.parse_file("requirements.txt")
         # example_usage1_end
         return requirements
