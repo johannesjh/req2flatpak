@@ -12,9 +12,9 @@ You can use the following code as an example to get started with your script.
 The code demonstrates how to generate a flatpak-builder build module
 in order to install python packages on a specific flatpak target platform.
 
-.. literalinclude:: ../../tests/test_getting_started.py
-   :start-after: example_getting_started_start
-   :end-before: example_getting_started_end
+.. literalinclude:: ../../tests/test_docs_api.py
+   :start-after: docs_getting_started_start
+   :end-before: docs_getting_started_end
    :prepend: #!/usr/bin/env -S uv run --script
    :language: python
    :dedent:
@@ -54,9 +54,9 @@ In your script, you have all the freedom in the world to modify each step as you
 
 For example:
 
-.. literalinclude:: ../../tests/test_req2flatpak.py
-   :start-after: example_customization1_start
-   :end-before: example_customization1_end
+.. literalinclude:: ../../tests/test_docs_api.py
+   :start-after: docs_customization_start
+   :end-before: docs_customization_end
    :language: python
    :dedent:
 
@@ -93,9 +93,9 @@ There are many options for how to create a requirement object in your code.
 One option is to use methods from req2flatpak's ``RequirementsParser`` class,
 as in the following example:
 
-.. literalinclude:: ../../tests/test_requirements_parser.py
-   :start-after: example_usage1_start
-   :end-before: example_usage1_end
+.. literalinclude:: ../../tests/test_docs_api.py
+   :start-after: docs_requirements_parser_start
+   :end-before: docs_requirements_parser_end
    :language: python
    :dedent:
 
@@ -124,9 +124,9 @@ or you want install it in another way, or you do not need it in your flatpak.
 In your script, you are free to modify the list of packages as you wish,
 as shown in the following example.
 
-.. literalinclude:: ../../tests/test_recipes.py
-   :start-after: recipe_skip_start
-   :end-before: recipe_skip_end
+.. literalinclude:: ../../tests/test_docs_api.py
+   :start-after: docs_skip_start
+   :end-before: docs_skip_end
    :language: python
    :dedent:
 
@@ -152,9 +152,9 @@ You can find helper methods in req2flatpak's :class:`RequirementsFilter` class f
 For example, you can use the :class:`RequirementsFilter` class
 to omit requirements that come pre-installed in the platform as follows:
 
-.. literalinclude:: ../../tests/test_recipes.py
-   :start-after: recipe_flatpak_runtime_start
-   :end-before: recipe_flatpak_runtime_end
+.. literalinclude:: ../../tests/test_docs_api.py
+   :start-after: docs_flatpak_runtime_start
+   :end-before: docs_flatpak_runtime_end
    :language: python
    :dedent:
 
@@ -189,9 +189,9 @@ The PlatformFactory provides methods for creating platform objects.
 
 For example:
 
-.. literalinclude:: ../../tests/test_platform_factory.py
-   :start-after: example_usage1_start
-   :end-before: example_usage1_end
+.. literalinclude:: ../../tests/test_docs_api.py
+   :start-after: docs_platform_factory_start
+   :end-before: docs_platform_factory_end
    :language: python
    :dedent:
 
@@ -208,9 +208,9 @@ Such a platform is an approximation:
 req2flatpak estimates the wheel tags that the system platform will likely support.
 For example:
 
-.. literalinclude:: ../../tests/test_recipes.py
-   :start-after: recipe_platforms_start
-   :end-before: recipe_platforms_end
+.. literalinclude:: ../../tests/test_docs_api.py
+   :start-after: docs_platforms_start
+   :end-before: docs_platforms_end
    :language: python
    :dedent:
 
@@ -226,9 +226,9 @@ The installatation prerequisites are:
 
 For example:
 
-.. literalinclude:: ../../tests/test_recipes.py
-   :start-after: recipe_flatpak_runtime_start
-   :end-before: recipe_flatpak_runtime_end
+.. literalinclude:: ../../tests/test_docs_api.py
+   :start-after: docs_flatpak_runtime_start
+   :end-before: docs_flatpak_runtime_end
    :language: python
    :dedent:
 
@@ -238,9 +238,9 @@ A platform that was previously read from a flatpak runtime platform
 and that was then saved to a file can be read and reused.
 For example:
 
-.. literalinclude:: ../../tests/test_recipes.py
-   :start-after: recipe_platform_info_start
-   :end-before: recipe_platform_info_end
+.. literalinclude:: ../../tests/test_docs_api.py
+   :start-after: docs_platform_info_start
+   :end-before: docs_platform_info_end
    :language: python
    :dedent:
 
@@ -283,9 +283,9 @@ PypiClient
 The ``PypiClient`` class lets you query the "PyPI" python package index about available releases.
 For example:
 
-.. literalinclude:: ../../tests/test_pypi_client.py
-   :start-after: example_usage1_start
-   :end-before: example_usage1_end
+.. literalinclude:: ../../tests/test_docs_api.py
+   :start-after: docs_pypi_client1_start
+   :end-before: docs_pypi_client1_end
    :language: python
    :dedent:
 
@@ -300,9 +300,9 @@ PypiClient caches responses to reduce traffic when querying PyPI.
 By default, a simple ``dict`` is used as an in-memory cache.
 To improve caching, you can use a persistent cache as follows:
 
-.. literalinclude:: ../../tests/test_pypi_client.py
-   :start-after: example_usage2_start
-   :end-before: example_usage2_end
+.. literalinclude:: ../../tests/test_docs_api.py
+   :start-after: docs_pypi_client2_start
+   :end-before: docs_pypi_client2_end
    :language: python
    :dedent:
 
@@ -356,9 +356,9 @@ The ``DownloadChooser`` class provides the following methods
 for filtering compatible downloads and for choosing the "best" download.
 For example:
 
-.. literalinclude:: ../../tests/test_download_chooser.py
-   :start-after: example_usage1_start
-   :end-before: example_usage1_end
+.. literalinclude:: ../../tests/test_docs_api.py
+   :start-after: docs_download_chooser_start
+   :end-before: docs_download_chooser_end
    :language: python
    :dedent:
 
@@ -369,9 +369,9 @@ For example:
 By default, req2flatpak prefers wheels (prebuilt binary packages) and uses a source package (sdist) only if no suitable wheel exists.
 To prefer source packages, choose downloads with ``sdist_or_wheel`` instead of ``wheel_or_sdist``:
 
-.. literalinclude:: ../../tests/test_recipes.py
-   :start-after: recipe_sdist_start
-   :end-before: recipe_sdist_end
+.. literalinclude:: ../../tests/test_docs_api.py
+   :start-after: docs_sdist_start
+   :end-before: docs_sdist_end
    :language: python
    :dedent:
 
@@ -399,9 +399,9 @@ You can write your own function with any logic that you need, and use it instead
 Your function can also call the ``DownloadChooser`` methods.
 The following example prefers source packages, except for the packages that are listed in ``install_as_wheel``:
 
-.. literalinclude:: ../../tests/test_recipes.py
-   :start-after: recipe_custom_chooser_start
-   :end-before: recipe_custom_chooser_end
+.. literalinclude:: ../../tests/test_docs_api.py
+   :start-after: docs_custom_chooser_start
+   :end-before: docs_custom_chooser_end
    :language: python
    :dedent:
 
@@ -439,9 +439,9 @@ that will instruct flatpak-builder to install the required python packages.
 
 Example usage:
 
-.. literalinclude:: ../../tests/test_flatpak_generator.py
-   :start-after: example_usage1_start
-   :end-before: example_usage1_end
+.. literalinclude:: ../../tests/test_docs_api.py
+   :start-after: docs_flatpak_generator_start
+   :end-before: docs_flatpak_generator_end
    :language: python
    :dedent:
 
@@ -461,9 +461,9 @@ A typical example is ``--ignore-installed``,
 which makes pip install a package even if a package of the same name is already installed.
 To change the command, modify the ``pip_install_template``:
 
-.. literalinclude:: ../../tests/test_recipes.py
-   :start-after: recipe_pip_options_start
-   :end-before: recipe_pip_options_end
+.. literalinclude:: ../../tests/test_docs_api.py
+   :start-after: docs_pip_options_start
+   :end-before: docs_pip_options_end
    :language: python
    :dedent:
 

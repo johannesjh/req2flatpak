@@ -12,26 +12,6 @@ import req2flatpak
 from req2flatpak import Platform, PlatformFactory
 
 
-class ExampleUsageTest(unittest.TestCase):
-    """Test to ensure that code examples in the documentation keep working."""
-
-    def example_usage(self):
-        """Demonstrates how to create a platform object from string."""
-        # example_usage1_start
-        platform = PlatformFactory.from_string("cp314-x86_64")
-        # example_usage1_end
-        return platform
-
-    def test(self):
-        """Ensures that the code example keeps working."""
-        platform = self.example_usage()
-        if platform is None:
-            self.fail("No platform was created.")
-        self.assertEqual(platform.python_version, ["3", "14"])
-        self.assertTrue(any("x86_64" in tag for tag in platform.python_tags))
-        self.assertTrue(all("aarch" not in tag for tag in platform.python_tags))
-
-
 @dataclass
 class RegressionTestData:
     """Represents a target platform (minor_version, architecture) and saved platform info."""
@@ -93,6 +73,24 @@ class RegressionTest(unittest.TestCase):
                 self.assertEqual(expected_tags, generated_tags)
 
 
+class FromStringTest(unittest.TestCase):
+    """Tests for :meth:`PlatformFactory.from_string`."""
+
+    def test_valid_platform_string(self):
+        """Ensure that a platform string gives the python version and tags of that platform."""
+        platform = PlatformFactory.from_string("cp314-x86_64")
+        if platform is None:
+            self.fail("No platform was created.")
+        self.assertEqual(platform.python_version, ["3", "14"])
+        self.assertTrue(platform.python_tags)
+        self.assertTrue(all("aarch64" not in tag for tag in platform.python_tags))
+
+    def test_quoted_platforms_are_not_valid(self):
+        """Ensure that several platforms in one string are rejected (issue #84)."""
+        with self.assertRaises(ValueError):
+            PlatformFactory.from_string("cp314-x86_64 cp314-aarch64")
+
+
 class FromFileTest(unittest.TestCase):
     """Tests for reading platform info files."""
 
@@ -126,7 +124,11 @@ class ManylinuxMaxTest(unittest.TestCase):
     """Tests for the ``manylinux_max`` parameter (issue #63)."""
 
     def test_default_is_35(self):
-        """Ensure that the default stays at glibc 2.35."""
+        """
+        Ensure that the default stays at glibc 2.35.
+
+        Note that 2.35 is just a current default that is subject to change over time.
+        """
         default = PlatformFactory.from_python_version_and_arch(minor_version=14)
         explicit = PlatformFactory.from_python_version_and_arch(
             minor_version=14, manylinux_max=35

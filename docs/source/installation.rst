@@ -14,9 +14,9 @@ Write your own Script that calls req2flatpak's Python API
 Writing your own script that calls req2flatpak's Python API is a great way to get started.
 One of the easiest options to do so is as in the following exemplary ``build_module.py``:
 
-.. literalinclude:: ../../tests/test_getting_started.py
-   :start-after: example_getting_started_start
-   :end-before: example_getting_started_end
+.. literalinclude:: ../../tests/test_docs_api.py
+   :start-after: docs_getting_started_start
+   :end-before: docs_getting_started_end
    :prepend: #!/usr/bin/env -S uv run --script
    :language: python
    :dedent:

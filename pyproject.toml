@@ -60,13 +60,13 @@ convention = "pep257"
 
 [tool.ruff.lint.per-file-ignores]
 # Why is this an exception configured here, and not a "# noqa" comment in the code?
-# The caching example in tests/test_pypi_client.py is included verbatim in the
+# The caching example in tests/test_docs_api.py is included verbatim in the
 # published documentation (docs/source/api.rst, via literalinclude). It calls
 # shelve.open, which ruff flags as S301 because shelve uses pickle, and pickle is
 # unsafe for untrusted data. Here the cache file is written and read by the same
 # user, so the warning does not apply. A "# noqa: S301" comment inside the example
 # would be shown to the readers of the docs and confuse them, so the exception lives here.
-"tests/test_pypi_client.py" = ["S301"]
+"tests/test_docs_api.py" = ["S301"]
 
 [tool.ty.environment]
 python-version = "3.11"
@@ -76,7 +76,7 @@ include = ["req2flatpak.py", "tests", "tests_flatpak"]
 
 [[tool.ty.overrides]]
 # Why is this an exception configured here, and not a suppression comment in the code?
-# The code examples in tests/test_req2flatpak.py, tests/test_recipes.py and tests/test_getting_started.py are included verbatim in the published
+# The code examples in tests/test_docs_api.py are included verbatim in the published
 # documentation (docs/source/api.rst, via literalinclude). They pass the results of
 # PlatformFactory.from_string and DownloadChooser.wheel_or_sdist straight on to the next
 # step. Both are typed "X | None" (None means: no such platform or download), but the
@@ -84,11 +84,7 @@ include = ["req2flatpak.py", "tests", "tests_flatpak"]
 # The examples deliberately stay short, without None checks, to be easy to read, and a
 # "# ty: ignore" comment inside them would be shown to the readers of the docs.
 # So the exception lives here, and it is limited to this one rule and to these files.
-include = [
-    "tests/test_req2flatpak.py",
-    "tests/test_recipes.py",
-    "tests/test_getting_started.py",
-]
+include = ["tests/test_docs_api.py"]
 
 [tool.ty.overrides.rules]
 invalid-argument-type = "ignore"
