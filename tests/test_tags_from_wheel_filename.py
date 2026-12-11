@@ -32,4 +32,3 @@ class TestTagsFromWheelFilename(unittest.TestCase):
             with self.subTest(filename=filename):
                 parsed_tags = req2flatpak.tags_from_wheel_filename(filename)  # pylint: disable=not-callable
                 self.assertEqual(parsed_tags, expected_tags)
-                self.assertEqual(parsed_tags, expected_tags)

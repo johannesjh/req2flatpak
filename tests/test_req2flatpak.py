@@ -11,13 +11,24 @@ from collections.abc import Generator, Sequence
 from contextlib import contextmanager, nullcontext, redirect_stdout
 from itertools import product
 from pathlib import Path
+from typing import Any
 from unittest import skipUnless
 from unittest.mock import patch
 
 try:
     import yaml
 except ImportError:
-    yaml = None
+
+    class _MissingYaml:
+        """Falsey stand-in for the optional ``yaml`` module."""
+
+        def __bool__(self) -> bool:
+            return False
+
+        def __getattr__(self, name: str) -> Any:
+            raise ImportError("The yaml extra dependency is needed for this feature.")
+
+    yaml: Any = _MissingYaml()
 
 from req2flatpak import (
     Download,
@@ -38,6 +49,7 @@ class ExampleCustomizationTest(unittest.TestCase):
     pypi_url = "https://pypi.org/pypi/requests/2.28.1/json"
     pypi_response = '{"info":{"author":"Kenneth Reitz","author_email":"me@kennethreitz.org","home_page":"https://requests.readthedocs.io","license":"Apache 2.0","name":"requests","package_url":"https://pypi.org/project/requests/","project_url":"https://pypi.org/project/requests/","summary":"Python HTTP for Humans.","version":"2.28.1"},"urls":[{"digests":{"md5":"d18f682863389367f878339e288817f2","sha256":"8fefa2a1a1365bf5520aac41836fbee479da67864514bdb821f31ce07ce65349"},"filename":"requests-2.28.1-py3-none-any.whl","packagetype":"bdist_wheel","url":"https://files.pythonhosted.org/packages/ca/91/6d9b8ccacd0412c08820f72cebaa4f0c0441b5cda699c90f618b6f8a1b42/requests-2.28.1-py3-none-any.whl"},{"digests":{"md5":"796ea875cdae283529c03b9203d9c454","sha256":"7c5599b102feddaa661c826c56ab4fee28bfd17f5abca1ebbe3e7f19d7c97983"},"filename":"requests-2.28.1.tar.gz","packagetype":"sdist","url":"https://files.pythonhosted.org/packages/a5/61/a867851fd5ab77277495a8709ddda0861b28163c4613b011bc00228cc724/requests-2.28.1.tar.gz"}]}'  # pylint: disable=line-too-long
 
+    @skipUnless(yaml, "The yaml extra dependency is needed for this feature.")
     def test(self):
         """Regression test to ensure that the customization example keeps working."""
         # mock the requirements.txt file:
@@ -53,14 +65,20 @@ class ExampleCustomizationTest(unittest.TestCase):
             build_module = self.example_usage()
 
             # validate the generated build module
+
+            # the build module shall have build commands
             self.assertTrue(
                 build_module["build-commands"],
                 "No build-commands section was found in the build module.",
             )
+
+            # the build modules shall have sources with files
             self.assertTrue(
                 build_module["sources"], "No sources were found in the build module."
             )
             self.assertEqual(build_module["sources"][0]["type"], "file")
+
+            # the build module shall install the requests package
             self.assertIn(
                 "requests",
                 build_module["build-commands"][0],
@@ -72,7 +90,6 @@ class ExampleCustomizationTest(unittest.TestCase):
                 "The requests package was not found in the build module's sources.",
             )
 
-    @skipUnless(yaml, "The yaml extra dependency is needed for this feature.")
     def example_usage(self):
         """Show how to customize req2flatpak in your own script."""
         # example_customization1_start
@@ -183,10 +200,6 @@ class Req2FlatpakBaseTest(ABC):
         args += ["--target-platforms", *self.target_platforms]
         args += ["--yaml"]
         result = self._run_r2f(args)
-        if yaml is None:
-            raise unittest.SkipTest(
-                "The yaml extra dependency is needed for this feature."
-            )
         build_module = yaml.safe_load(result.stdout)
         self.validate_build_module(build_module)
 
@@ -207,10 +220,6 @@ class Req2FlatpakBaseTest(ABC):
             args += ["--target-platforms", *self.target_platforms]
             args += ["--yaml"]
             result = self._run_r2f(args)
-            if yaml is None:
-                raise unittest.SkipTest(
-                    "The yaml extra dependency is needed for this feature."
-                )
             build_module = yaml.safe_load(result.stdout)
             self.validate_build_module(build_module)
 
@@ -266,7 +275,7 @@ class MultiPlatformTest(unittest.TestCase, Req2FlatpakBaseTest):
         for arch in ["x86_64", "aarch64"]:
             self.assertTrue(
                 any(arch in source["url"] for source in build_module["sources"]),
-                "The architecture {arch} was not found in the build module's sources.",
+                f"The architecture {arch} was not found in the build module's sources.",
             )
 
 
