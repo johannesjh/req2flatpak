@@ -46,7 +46,7 @@ import sys
 import urllib.request
 from collections.abc import Generator, Iterable, Iterator
 from contextlib import contextmanager, nullcontext, suppress
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from functools import cached_property
 from itertools import product
 from typing import Any, ClassVar, TextIO
@@ -283,11 +283,9 @@ class PlatformFactory:
         """
         Return a platform object for the facts that the probe reported.
 
-        The facts are taken as they are. Whether the platform is usable for
-        choosing downloads is checked only where this is needed.
-
-        :raises ValueError: if the probe reported no wheel tags and they cannot
-          be derived from the architecture and the glibc version.
+        The facts are taken as they are retrieved from the probe - nothing is validated
+        or guessed or corrected.
+        If the probe found no wheel tags, a warning is logged.
         """
         machine = data["machine"]
         python_version = [str(part) for part in data["python_version"]]
@@ -302,12 +300,10 @@ class PlatformFactory:
             logger.warning(
                 "No way was found to list the supported wheel tags "
                 "(no 'packaging' in python, setuptools or pip). "
-                "The tags are derived from the glibc version instead."
+                "The platform has no tags, "
+                "see PlatformFactory.guess_tags for guessing them."
             )
-            extra = {"manylinux_max": int(glibc_match.group(2))} if glibc_match else {}
-            tags = cls.from_python_version_and_arch(
-                minor_version=int(python_version[1]), arch=machine, **extra
-            ).python_tags
+            tags = []
 
         installed_packages: dict[str, str] = {}
         for name, version in data["packages"].items():
@@ -345,8 +341,9 @@ class PlatformFactory:
         the runtime, using ``flatpak run``. It reads the python version, the
         glibc version, the architecture, the python packages that the runtime
         provides, and the supported wheel tags.
-        If the runtime offers no way to list the wheel tags, they are derived
-        from the glibc version, and a warning is logged.
+        If the runtime offers no way to list the wheel tags, a warning is
+        logged and the platform has no tags. In this case,
+        :py:meth:`guess_tags` can be used to guess them.
 
         :param ref: a flatpak runtime ref of the form ``NAME/ARCH/BRANCH``, e.g.,
           ``org.gnome.Platform//51`` or ``org.gnome.Platform/aarch64/51``.
@@ -366,12 +363,7 @@ class PlatformFactory:
                 f"but {ref_parts[1]!r} was requested."
             )
 
-        try:
-            return cls._platform_from_probe(data, runtime=ref)
-        except ValueError as error:
-            raise PlatformProbeError(
-                f"Cannot derive wheel tags for runtime {ref}: {error}"
-            ) from error
+        return cls._platform_from_probe(data, runtime=ref)
 
     @classmethod
     def _run_probe(cls, ref: str, installation: str | None) -> dict[str, Any]:
@@ -533,6 +525,34 @@ class PlatformFactory:
                 )
             ),
         )
+
+    @classmethod
+    def guess_tags(cls, platform: Platform) -> Platform:
+        """
+        Add guessed wheel tags to the platform, if it has no tags.
+
+        If the platform has tags already, it is returned unchanged.
+        Otherwise, a new platform is returned whose tags are guessed from the
+        python version, the architecture and the glibc version, in the same way
+        as in :py:meth:`from_python_version_and_arch`.
+        If the glibc version is unknown, the default of ``manylinux_max`` is used.
+        No guarantees are made about how closely the guessed tags match a real system.
+
+        :raises ValueError: if the architecture is not supported, or if the
+          glibc version is too old.
+        """
+        if platform.python_tags:
+            return platform
+        cls._check_arch(platform.arch or "")
+        extra = {}
+        if platform.glibc_version:
+            extra["manylinux_max"] = int(platform.glibc_version.split(".")[1])
+        guessed = cls.from_python_version_and_arch(
+            minor_version=int(platform.python_version[1]),
+            arch=platform.arch or "",
+            **extra,
+        )
+        return replace(platform, python_tags=guessed.python_tags)
 
     @classmethod
     def _cp3_linux_tags(
@@ -798,7 +818,15 @@ class DownloadChooser:
 
         The order of downloads matches the order of platform tags, i.e.,
         preferred downloads are returned first.
+
+        :raises ValueError: if the platform has no tags, see
+          :py:meth:`PlatformFactory.guess_tags`.
         """
+        if not platform.python_tags:
+            raise ValueError(
+                "The platform has no wheel tags, "
+                "you can use PlatformFactory.guess_tags to guess them."
+            )
         cache = set()
         for platform_tag, download in product(platform.python_tags, release.downloads):
             if download in cache:
@@ -1195,7 +1223,7 @@ def main():  # pylint: disable=too-many-branches
                 raise ValueError(
                     f"No suitable download found for {release.package}=={release.version}: "
                     f"neither a wheel for python {'.'.join(platform.python_version[:2])} "
-                    f"(platform tag {platform.python_tags[0] if platform.python_tags else '?'}) "
+                    f"(platform tag {platform.python_tags[0]}) "
                     "nor an sdist is available."
                 )
             downloads.add(download)

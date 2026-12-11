@@ -19,6 +19,9 @@ Features:
   The python API provides ``PlatformFactory.from_flatpak_runtime`` (#99).
 - ``--platform-info`` without ``REF`` and ``--installed-packages`` now uses the same probing logic as for probing flatpak runtimes.
   It consequently now contains additional information such as ``arch``, ``glibc_version`` and ``installed_packages``.
+- Reading a platform no longer guesses wheel tags. If a runtime offers no way to list them, the platform has no tags and a warning is logged.
+  ``PlatformFactory.guess_tags`` guesses the tags heuristically if a platform has none,
+  and ``DownloadChooser.downloads`` raises a ``ValueError`` for platforms without tags.
 - The platform info format has the new optional fields ``arch``, ``glibc_version``, ``runtime`` and ``installed_packages``.
   Existing files keep working.
 - The ``--target-platforms`` CLI argument accepts platform info files in addition to short strings like ``314-x86_64``.

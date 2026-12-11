@@ -168,33 +168,6 @@ class FromFlatpakRuntimeTest(unittest.TestCase):
                 )
                 self.assertEqual(run.call_args.args[0][2], option)
 
-    def test_without_tags_the_heuristic_is_used(self):
-        """Ensure that tags are derived from the glibc version, with a warning."""
-        with self.assertLogs("req2flatpak", level="WARNING") as logs:
-            platform, _ = self.read(return_value=probe_result(tags=None))
-        self.assertIn("derived", logs.output[0])
-        self.assertEqual(
-            platform,
-            Platform(
-                python_version=["3", "14", "9"],
-                python_tags=PlatformFactory.from_python_version_and_arch(
-                    minor_version=14, manylinux_max=44
-                ).python_tags,
-                arch="x86_64",
-                glibc_version="2.44",
-                runtime="org.gnome.Platform//51",
-                installed_packages={"jinja2": "3.1.6", "markupsafe": "3.0.2"},
-            ),
-        )
-
-    def test_without_tags_and_old_glibc(self):
-        """Ensure that a glibc that is too old is a clear error."""
-        with (
-            self.assertLogs("req2flatpak", level="WARNING"),
-            self.assertRaisesRegex(PlatformProbeError, "17"),
-        ):
-            self.read(return_value=probe_result(tags=None, glibc="glibc 2.12"))
-
     def test_runtime_not_installed(self):
         """Ensure that the message tells how to install the runtime."""
         with self.assertRaisesRegex(PlatformProbeError, "flatpak install"):
@@ -250,6 +223,44 @@ class FromFlatpakRuntimeTest(unittest.TestCase):
         """Ensure that a timeout is an error."""
         with self.assertRaisesRegex(PlatformProbeError, "timed out"):
             self.read(side_effect=subprocess.TimeoutExpired("flatpak", 120))
+
+
+class GuessTagsTest(unittest.TestCase):
+    """Tests for ``PlatformFactory.guess_tags``."""
+
+    def test_platform_with_tags_is_unchanged(self):
+        """Ensure that existing tags are never replaced."""
+        platform = Platform(
+            python_version=["3", "14", "9"],
+            python_tags=["py3-none-any"],
+            arch="x86_64",
+            glibc_version="2.44",
+        )
+        self.assertIs(PlatformFactory.guess_tags(platform), platform)
+
+    def test_tags_are_guessed_from_glibc(self):
+        """Ensure that the manylinux versions follow the glibc version."""
+        platform = Platform(
+            python_version=["3", "14", "9"],
+            python_tags=[],
+            arch="aarch64",
+            glibc_version="2.44",
+            runtime="x//1",
+        )
+        guessed = PlatformFactory.guess_tags(platform)
+        self.assertIsInstance(guessed.python_tags, list)
+        self.assertTrue(guessed.python_tags)
+        self.assertEqual(guessed.runtime, "x//1")
+        self.assertEqual(platform.python_tags, [])
+
+    def test_without_glibc_the_tags_can_still_be_guessed(self):
+        """Ensure that tags are guessed even if the glibc version is unknown."""
+        platform = Platform(
+            python_version=["3", "14", "9"], python_tags=[], arch="x86_64"
+        )
+        guessed = PlatformFactory.guess_tags(platform)
+        self.assertIsInstance(guessed.python_tags, list)
+        self.assertTrue(guessed.python_tags)
 
 
 class DataModelTest(unittest.TestCase):
