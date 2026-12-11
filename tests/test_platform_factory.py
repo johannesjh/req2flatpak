@@ -4,8 +4,7 @@ import json
 import re
 import tempfile
 import unittest
-from collections.abc import Iterable
-from dataclasses import asdict, dataclass
+from dataclasses import asdict
 from pathlib import Path
 
 from req2flatpak import Platform, PlatformFactory
@@ -13,63 +12,23 @@ from req2flatpak import Platform, PlatformFactory
 from .markers import requires_yaml, yaml
 
 
-@dataclass
-class RegressionTestData:
-    """Represents a target platform (minor_version, architecture) and saved platform info."""
-
-    minor_version: int
-    architecture: str
-    platforminfo_file: str | Path
-
-
 class RegressionTest(unittest.TestCase):
-    """Regression test to verify that req2flatpak's platform factory returns correct platform tags."""
-
-    platform_pattern = r"^(?:py|cp)?(\d)(\d+)-(.*)$"
-    filename_pattern = r"^(?:py|cp)?(\d)(\d+)-(.*)\.platforminfo.json$"
-
-    @staticmethod
-    def _load_platform_tags_from_file(filename: Path | str) -> list[str]:
-        """Return the list of platform tags from a platforminfo .json file."""
-        with open(filename, encoding="utf-8") as f:
-            data = json.load(f)
-        return data["python_tags"]
-
-    @classmethod
-    def _testdata(cls) -> Iterable[RegressionTestData]:
-        """Yield testdata for subtests."""
-        platforminfo_files = [
-            entry
-            for entry in Path(__file__).parent.iterdir()
-            if entry.is_file() and re.match(cls.filename_pattern, entry.name)
-        ]
-        for file in platforminfo_files:
-            # parse platform string from filename:
-            platform_string_match = re.match(r"(.*)\.platforminfo\.json", file.name)
-            if platform_string_match is None:
-                raise ValueError(f"Unexpected platforminfo file name: {file.name}")
-            platform_string = platform_string_match.group(1)
-
-            # parse version and architecture from platform string:
-            platform_string_match = re.match(cls.platform_pattern, platform_string)
-            if platform_string_match is None:
-                raise ValueError(f"Unexpected platform string: {platform_string}")
-            major, minor, arch = platform_string_match.groups()
-            if major != "3":
-                raise ValueError(f"Unexpected python major version: {major}")
-            yield RegressionTestData(
-                minor_version=int(minor), architecture=arch, platforminfo_file=file
-            )
+    """Regression test to verify that req2flatpak's platform factory keeps guessing the same platform tags."""
 
     def test(self):
-        """Runs the test case."""
-        for data in self._testdata():
-            with self.subTest(platforminfo=data.platforminfo_file):
-                expected_tags = self._load_platform_tags_from_file(
-                    data.platforminfo_file
-                )
+        """Compare generated tags with each saved ``<py|cp>3<minor>-<arch>.platforminfo.json``."""
+        pattern = re.compile(r"^(?:py|cp)?3(\d+)-(.+)\.platforminfo\.json$")
+        for file in sorted(Path(__file__).parent.glob("*.platforminfo.json")):
+            match = pattern.match(file.name)
+            if match is None:
+                continue
+            minor_version, arch = match.groups()
+            with self.subTest(platforminfo=file.name):
+                expected_tags = json.loads(file.read_text(encoding="utf-8"))[
+                    "python_tags"
+                ]
                 generated_tags = PlatformFactory.from_python_version_and_arch(
-                    minor_version=int(data.minor_version), arch=data.architecture
+                    minor_version=int(minor_version), arch=arch
                 ).python_tags
                 self.assertEqual(expected_tags, generated_tags)
 
