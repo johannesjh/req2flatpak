@@ -434,7 +434,7 @@ class FileOptionsTest(unittest.TestCase):
         self.assertEqual([r.package for r in queried[0]], ["requests"])
 
 
-class MissingDownloadTest(unittest.TestCase):
+class MissingDownloadCliTest(unittest.TestCase):
     """Test the error for packages without a suitable download."""
 
     windows_only = Release(

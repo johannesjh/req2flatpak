@@ -54,7 +54,7 @@ class ExampleUsageTest(unittest.TestCase):
         )
 
 
-class MissingDownloadTest(unittest.TestCase):
+class MissingDownloadGeneratorTest(unittest.TestCase):
     """Test the handling of missing downloads."""
 
     def setUp(self):
