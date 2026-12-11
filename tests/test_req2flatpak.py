@@ -53,14 +53,15 @@ class ExampleCustomizationTest(unittest.TestCase):
     def test(self):
         """Regression test to ensure that the customization example keeps working."""
         # mock the requirements.txt file:
-        with patch.object(
-            RequirementsParser,
-            "parse_file",
-            return_value=RequirementsParser.parse_string(self.requirements_txt),
-        ):
+        with (
+            patch.object(
+                RequirementsParser,
+                "parse_file",
+                return_value=RequirementsParser.parse_string(self.requirements_txt),
+            ),
             # mock pypi response:
-            PypiClient.cache[self.pypi_url] = self.pypi_response
-
+            patch.object(PypiClient, "cache", {self.pypi_url: self.pypi_response}),
+        ):
             # generate the flatpak build module
             build_module = self.example_usage()
 

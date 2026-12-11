@@ -44,8 +44,8 @@ class ExampleUsageTest(unittest.TestCase):
 
     def test_example_usage(self):
         """Ensures that example_usage keeps working."""
-        PypiClient.cache = self.cache
-        releases = self.example_usage(self.requirements)
+        with patch.object(PypiClient, "cache", self.cache):
+            releases = self.example_usage(self.requirements)
         self.assertEqual(len(releases), 1)
         self.assertEqual(releases[0].package, "requests")
 
@@ -58,7 +58,10 @@ class ExampleUsageTest(unittest.TestCase):
             return contextlib.nullcontext(enter_result=self.cache)
 
         # test with caching
-        with patch("shelve.open", new=mocked_shelve_open):
+        with (
+            patch("shelve.open", new=mocked_shelve_open),
+            patch.object(PypiClient, "cache", {}),
+        ):
             releases = self.example_usage_with_caching(self.requirements)
             self.assertEqual(len(releases), 1)
             self.assertEqual(releases[0].package, "requests")
