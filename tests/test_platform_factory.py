@@ -2,12 +2,14 @@
 
 import json
 import re
+import tempfile
 import unittest
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from req2flatpak import PlatformFactory
+import req2flatpak
+from req2flatpak import Platform, PlatformFactory
 
 
 class ExampleUsageTest(unittest.TestCase):
@@ -89,6 +91,35 @@ class RegressionTest(unittest.TestCase):
                     minor_version=int(data.minor_version), arch=data.architecture
                 ).python_tags
                 self.assertEqual(expected_tags, generated_tags)
+
+
+class FromFileTest(unittest.TestCase):
+    """Tests for reading platform info files."""
+
+    platform = Platform(
+        python_version=["3", "14", "9"],
+        python_tags=["cp314-cp314-manylinux_2_44_x86_64", "py3-none-any"],
+        arch="x86_64",
+        glibc_version="2.44",
+        runtime="org.gnome.Platform//51",
+        installed_packages={"jinja2": "3.1.6"},
+    )
+
+    def test_json(self):
+        """Ensure that JSON files are read."""
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "x.platforminfo.json"
+            path.write_text(json.dumps(asdict(self.platform)))
+            self.assertEqual(PlatformFactory.from_file(path), self.platform)
+
+    def test_yaml(self):
+        """Ensure that YAML files are read."""
+        if not req2flatpak.yaml:
+            self.skipTest("pyyaml is not installed")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "x.platforminfo.yaml"
+            path.write_text(req2flatpak.yaml.dump(asdict(self.platform)))
+            self.assertEqual(PlatformFactory.from_file(path), self.platform)
 
 
 class ManylinuxMaxTest(unittest.TestCase):
