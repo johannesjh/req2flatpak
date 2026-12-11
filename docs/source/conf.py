@@ -3,6 +3,11 @@
 # pylint: disable=invalid-name
 
 import importlib.metadata
+import pathlib
+import sys
+
+# make the test helpers importable, development.rst documents tests/markers.py
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 
 # =============================================================================
 # Project information

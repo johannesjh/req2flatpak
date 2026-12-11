@@ -15,24 +15,7 @@ import unittest
 from collections.abc import Sequence
 from contextlib import chdir
 from pathlib import Path
-from typing import Any
-from unittest import skipUnless
 from unittest.mock import mock_open, patch
-
-try:
-    import yaml
-except ImportError:
-
-    class _MissingYaml:
-        """Falsey stand-in for the optional ``yaml`` module."""
-
-        def __bool__(self) -> bool:
-            return False
-
-        def __getattr__(self, name: str) -> Any:
-            raise ImportError("The yaml extra dependency is needed for this feature.")
-
-    yaml: Any = _MissingYaml()
 
 from req2flatpak import (
     Download,
@@ -46,6 +29,8 @@ from req2flatpak import (
     RequirementsFilter,
     RequirementsParser,
 )
+
+from .markers import requires_yaml
 
 
 def pypi_response(filenames: Sequence[str]) -> str:
@@ -185,7 +170,7 @@ class CustomizationDocsTest(unittest.TestCase):
         self.assertIn("--ignore-installed", yaml_str)
         return build_module
 
-    @skipUnless(yaml, "The yaml extra dependency is needed for this feature.")
+    @requires_yaml
     def test(self):
         """Regression test to ensure that the customization example keeps working."""
         response = pypi_response(["requests-2.28.1-py3-none-any.whl"])

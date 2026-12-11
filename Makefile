@@ -48,9 +48,9 @@ lint:
 test:
 	poetry run python3 -m unittest
 
-.PHONY: test-no-flatpak
-test-no-flatpak:
-	poetry run python3 -m unittest discover -s tests -t .
+.PHONY: test-offline
+test-offline:
+	REQ2FLATPAK_TEST_OFFLINE=1 poetry run python3 -m unittest -v
 
 .PHONY: docs
 docs:

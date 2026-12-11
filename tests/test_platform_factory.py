@@ -8,8 +8,9 @@ from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-import req2flatpak
 from req2flatpak import Platform, PlatformFactory
+
+from .markers import requires_yaml, yaml
 
 
 @dataclass
@@ -110,13 +111,12 @@ class FromFileTest(unittest.TestCase):
             path.write_text(json.dumps(asdict(self.platform)))
             self.assertEqual(PlatformFactory.from_file(path), self.platform)
 
+    @requires_yaml
     def test_yaml(self):
         """Ensure that YAML files are read."""
-        if not req2flatpak.yaml:
-            self.skipTest("pyyaml is not installed")
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "x.platforminfo.yaml"
-            path.write_text(req2flatpak.yaml.dump(asdict(self.platform)))
+            path.write_text(yaml.dump(asdict(self.platform)))
             self.assertEqual(PlatformFactory.from_file(path), self.platform)
 
 

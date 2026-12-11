@@ -1,45 +1,24 @@
-"""Tests for req2flatpak's commandline interface."""
+"""Tests that query the live PyPI and run req2flatpak as a subprocess."""
 
-import io
 import json
-import os
 import subprocess
 import tempfile
 import unittest
 from abc import ABC
 from collections.abc import Generator, Sequence
-from contextlib import contextmanager, nullcontext, redirect_stdout
+from contextlib import contextmanager
 from itertools import product
 from pathlib import Path
-from typing import Any
-from unittest import skipUnless
-from unittest.mock import patch
-
-try:
-    import yaml
-except ImportError:
-
-    class _MissingYaml:
-        """Falsey stand-in for the optional ``yaml`` module."""
-
-        def __bool__(self) -> bool:
-            return False
-
-        def __getattr__(self, name: str) -> Any:
-            raise ImportError("The yaml extra dependency is needed for this feature.")
-
-    yaml: Any = _MissingYaml()
 
 from req2flatpak import (
-    Download,
     DownloadChooser,
     FlatpakGenerator,
     PlatformFactory,
     PypiClient,
-    Release,
     RequirementsParser,
-    main,
 )
+
+from .markers import requires_pypi, requires_yaml, yaml
 
 
 class Req2FlatpakBaseTest(ABC):
@@ -80,7 +59,7 @@ class Req2FlatpakBaseTest(ABC):
         build_module = json.loads(result.stdout)
         self.validate_build_module(build_module)
 
-    @skipUnless(yaml, "The yaml extra dependency is needed for this feature.")
+    @requires_yaml
     def test_cli_with_reqs_as_args_yaml(self):
         """Runs req2flatpak in yaml mode by passing requirements as cmdline arg."""
         args = ["--requirements", *self.requirements]
@@ -99,7 +78,7 @@ class Req2FlatpakBaseTest(ABC):
             build_module = json.loads(result.stdout)
             self.validate_build_module(build_module)
 
-    @skipUnless(yaml, "The yaml extra dependency is needed for this feature.")
+    @requires_yaml
     def test_cli_with_reqs_as_file_yaml(self):
         """Runs req2flatpak by passing requirements as requirements.txt file."""
         with self.requirements_file() as req_file:
@@ -131,6 +110,7 @@ class Req2FlatpakBaseTest(ABC):
         self.validate_build_module(build_module)
 
 
+@requires_pypi
 class SinglePlatformTest(unittest.TestCase, Req2FlatpakBaseTest):
     """Test involving a single requirement and a single target platform."""
 
@@ -143,6 +123,7 @@ class SinglePlatformTest(unittest.TestCase, Req2FlatpakBaseTest):
         self.assertIn("requests", build_module["sources"][0]["url"])
 
 
+@requires_pypi
 class MultiPlatformTest(unittest.TestCase, Req2FlatpakBaseTest):
     """Test involving a single requirement with platform-specific wheels."""
 
@@ -166,6 +147,7 @@ class MultiPlatformTest(unittest.TestCase, Req2FlatpakBaseTest):
             )
 
 
+@requires_pypi
 class MultiReqTest(unittest.TestCase, Req2FlatpakBaseTest):
     """Test involving multiple requirements for multiple target platforms."""
 
@@ -192,6 +174,7 @@ class MultiReqTest(unittest.TestCase, Req2FlatpakBaseTest):
             )
 
 
+@requires_pypi
 class EggTest(unittest.TestCase, Req2FlatpakBaseTest):
     """Test involving a package that publishes eggs."""
 
@@ -207,160 +190,3 @@ class EggTest(unittest.TestCase, Req2FlatpakBaseTest):
         self.assertTrue(
             any("beancount" in source["url"] for source in build_module["sources"])
         )
-
-
-class CacheOptionTest(unittest.TestCase):
-    """Test that the ``--cache`` option also works when the cache is still empty."""
-
-    def test_empty_shelf_is_used_as_cache(self):
-        """Verify that an empty shelf is used, and not replaced by a plain dict."""
-        # an empty shelf is falsy, just like an empty dict:
-        empty_shelf: dict = {}
-        caches_used = []
-
-        def fake_get_releases(_requirements):
-            caches_used.append(PypiClient.cache)
-            return []
-
-        argv = [
-            "req2flatpak.py",
-            "--requirements",
-            "requests==2.28.1",
-            "--target-platforms",
-            "cp310-x86_64",
-            "--cache",
-        ]
-        with (
-            open(os.devnull, "w", encoding="utf-8") as devnull,
-            patch("sys.argv", argv),
-            patch("shelve.open", return_value=nullcontext(empty_shelf)),
-            patch.object(PypiClient, "cache", {}),
-            patch.object(PypiClient, "get_releases", side_effect=fake_get_releases),
-            redirect_stdout(devnull),
-        ):
-            main()
-
-        self.assertEqual(len(caches_used), 1)
-        self.assertIs(caches_used[0], empty_shelf)
-
-
-class FileOptionsTest(unittest.TestCase):
-    """Test how the commandline options for input and output files are handled."""
-
-    requirement = "requests==2.28.1"
-
-    def run_main(self, *args: str) -> list:
-        """Run ``main`` offline, and return the requirements that were queried."""
-        queried = []
-
-        def fake_get_releases(requirements):
-            queried.append(requirements)
-            return []
-
-        argv = ["req2flatpak.py", "--target-platforms", "cp310-x86_64", *args]
-        with (
-            patch("sys.argv", argv),
-            patch.object(PypiClient, "cache", {}),
-            patch.object(PypiClient, "get_releases", side_effect=fake_get_releases),
-        ):
-            main()
-        return queried
-
-    def test_output_goes_to_stdout_by_default(self):
-        """Verify that json is written to stdout if no output file is given."""
-        stdout = io.StringIO()
-        with redirect_stdout(stdout):
-            self.run_main("--requirements", self.requirement)
-        self.assertIn("build-commands", json.loads(stdout.getvalue()))
-
-    def test_output_file_is_written(self):
-        """Verify that the build module is written to the output file."""
-        with tempfile.TemporaryDirectory() as tmp:
-            outfile = Path(tmp) / "build-module.json"
-            self.run_main("--requirements", self.requirement, "--outfile", str(outfile))
-            self.assertIn(
-                "build-commands", json.loads(outfile.read_text(encoding="utf-8"))
-            )
-
-    @skipUnless(yaml, "The yaml extra dependency is needed for this feature.")
-    def test_yaml_extension_selects_yaml_output(self):
-        """Verify that a .yaml extension of the output file selects yaml output."""
-        with tempfile.TemporaryDirectory() as tmp:
-            outfile = Path(tmp) / "build-module.yaml"
-            self.run_main("--requirements", self.requirement, "--outfile", str(outfile))
-            self.assertTrue(
-                outfile.read_text(encoding="utf-8").startswith("# Generated by")
-            )
-
-    def test_no_output_file_is_created_on_error(self):
-        """Verify that a failing run does not leave an empty output file behind."""
-        with tempfile.TemporaryDirectory() as tmp:
-            outfile = Path(tmp) / "build-module.json"
-            with self.assertRaises(ValueError):
-                self.run_main(
-                    "--requirements", "requests>=2", "--outfile", str(outfile)
-                )
-            self.assertFalse(outfile.exists())
-
-    def test_requirements_file(self):
-        """Verify that requirements are read from the requirements file."""
-        with tempfile.TemporaryDirectory() as tmp:
-            req_file = Path(tmp) / "requirements.txt"
-            req_file.write_text(self.requirement, encoding="utf-8")
-            with redirect_stdout(io.StringIO()):
-                queried = self.run_main("--requirements-file", str(req_file))
-        self.assertEqual([r.package for r in queried[0]], ["requests"])
-
-    def test_requirements_from_stdin(self):
-        """Verify that "-" as requirements file reads the requirements from stdin."""
-        with (
-            patch("sys.stdin", io.StringIO(self.requirement)),
-            redirect_stdout(io.StringIO()),
-        ):
-            queried = self.run_main("--requirements-file", "-")
-        self.assertEqual([r.package for r in queried[0]], ["requests"])
-
-
-class MissingDownloadCliTest(unittest.TestCase):
-    """Test the error for packages without a suitable download."""
-
-    windows_only = Release(
-        package="winonly",
-        version="1.0",
-        downloads=[
-            Download(
-                package="winonly",
-                version="1.0",
-                filename="winonly-1.0-cp310-cp310-win_amd64.whl",
-                url="https://example.org/winonly-1.0-cp310-cp310-win_amd64.whl",
-                sha256="0" * 64,
-            )
-        ],
-    )
-
-    def run_main(self, releases) -> str:
-        """Run ``main`` offline with the given releases and return stdout."""
-        argv = [
-            "req2flatpak.py",
-            "--requirements",
-            "winonly==1.0",
-            "--target-platforms",
-            "cp310-x86_64",
-        ]
-        stdout = io.StringIO()
-        with (
-            patch("sys.argv", argv),
-            patch.object(PypiClient, "cache", {}),
-            patch.object(PypiClient, "get_releases", return_value=releases),
-            redirect_stdout(stdout),
-        ):
-            main()
-        return stdout.getvalue()
-
-    def test_no_suitable_download_gives_clear_error(self):
-        """Verify the error message names package, version and python version."""
-        with self.assertRaises(ValueError) as context:
-            self.run_main([self.windows_only])
-        message = str(context.exception)
-        self.assertIn("winonly==1.0", message)
-        self.assertIn("3.10", message)
