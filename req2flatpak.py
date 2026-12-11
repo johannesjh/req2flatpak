@@ -252,6 +252,10 @@ class PlatformFactory:
     """Provides methods for creating platform objects."""
 
     _ARCHITECTURES = ("x86_64", "aarch64")
+    """Architectures supported by the PlatformFactory."""
+
+    _PROBE_TIMEOUT_SECONDS = 120
+    """Time limit for running the probe in a flatpak runtime, in seconds."""
 
     @classmethod
     def _check_arch(cls, arch: str) -> None:
@@ -299,9 +303,6 @@ class PlatformFactory:
             python_version=cls._get_current_python_version(),
             python_tags=cls._get_current_python_tags(),
         )
-
-    _PROBE_TIMEOUT_SECONDS = 120
-    """Time limit for running the probe in a flatpak runtime, in seconds."""
 
     @classmethod
     def from_flatpak_runtime(
