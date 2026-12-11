@@ -189,6 +189,9 @@ class PlatformProbeError(RuntimeError):
     """Reading the platform from a flatpak runtime failed."""
 
 
+# The _probe function is a module-level function on purpose, not a static method of
+# PlatformFactory because _run_probe reads its source code using inspect.getsource,
+# and it is easier to do that for a module-level, unindented method.
 def _probe():
     """
     Return facts about the python installation that runs this function.
