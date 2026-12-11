@@ -48,13 +48,11 @@ from collections.abc import Generator, Iterable, Iterator
 from contextlib import contextmanager, nullcontext, suppress
 from dataclasses import asdict, dataclass, field
 from functools import cached_property
-from importlib import metadata
 from itertools import product
 from typing import Any, ClassVar, TextIO
 from urllib.parse import urlparse
 
 import packaging.requirements as packaging_reqs
-import packaging.tags
 from packaging.utils import canonicalize_name, parse_wheel_filename
 from packaging.version import InvalidVersion, Version
 
@@ -110,10 +108,10 @@ class Platform:
     """A list of platform tags, similar to ``packaging.tags.sys_tags()``."""
 
     arch: str | None = None
-    """The system architecture, either ``"x86_64"`` or ``"aarch64"``."""
+    """The system architecture as reported by the platform, e.g., ``"x86_64"`` or ``"aarch64"``."""
 
     glibc_version: str | None = None
-    """The version of the C library, for example ``"2.44"``."""
+    """The version of the glibc C library, for example ``"2.44"``. ``None`` if unknown, e.g., on musl."""
 
     runtime: str | None = None
     """The flatpak runtime ref that this platform was read from."""
@@ -196,29 +194,31 @@ def _probe():
     """
     Return facts about the python installation that runs this function.
 
+    The function only reports the facts as it finds them. It does not validate,
+    filter or change them, and it raises nothing on purpose: for example,
+    a missing C library version is reported as ``None``.
+
     This function is executed inside a flatpak runtime: only its source code is
     sent there, as the argument of ``python3 -c``. Therefore, it has to be
     self-contained. It imports everything it needs by itself, it only uses the
     standard library, and it uses nothing from the req2flatpak module.
-    The code has to stay compatible with python 3.8.
+
+    The code of this function has to stay compatible with old python versions,
+    so that users can run the probe on a wide variety of platforms.
+    For the same reason, it has no type annotations: the annotation of the
+    return type, ``dict[str, Any]``, would not run on old python versions.
     """
     import importlib
     import importlib.metadata
     import os
     import platform
 
-    if platform.python_implementation() != "CPython":
-        raise RuntimeError(
-            f"Unsupported python implementation {platform.python_implementation()!r}, "
-            "only CPython is supported."
-        )
-
     try:
         glibc = os.confstr("CS_GNU_LIBC_VERSION")
     except (AttributeError, ValueError, OSError):
         glibc = None
-    if not glibc or not glibc.startswith("glibc "):
-        raise RuntimeError(f"Unsupported C library {glibc!r}, only glibc is supported.")
+    if not glibc:
+        glibc = None
 
     packages = {}
     for distribution in importlib.metadata.distributions():
@@ -276,36 +276,63 @@ class PlatformFactory:
                 "the glibc minor version must be at least 17."
             )
 
-    @staticmethod
-    def _get_current_python_version() -> list[str]:
-        # pylint: disable=import-outside-toplevel
-        import platform
+    @classmethod
+    def _platform_from_probe(
+        cls, data: dict[str, Any], runtime: str | None
+    ) -> Platform:
+        """
+        Return a platform object for the facts that the probe reported.
 
-        return list(platform.python_version_tuple())
+        The facts are taken as they are. Whether the platform is usable for
+        choosing downloads is checked only where this is needed.
 
-    @staticmethod
-    def _get_current_python_tags() -> list[str]:
-        tags = [str(tag) for tag in packaging.tags.sys_tags()]
-        return tags
+        :raises ValueError: if the probe reported no wheel tags and they cannot
+          be derived from the architecture and the glibc version.
+        """
+        machine = data["machine"]
+        python_version = [str(part) for part in data["python_version"]]
+
+        glibc_version = None
+        glibc_match = re.match(r"^glibc (\d+)\.(\d+)", data["glibc"] or "")
+        if glibc_match is not None:
+            glibc_version = f"{glibc_match.group(1)}.{int(glibc_match.group(2))}"
+
+        tags = data["tags"]
+        if tags is None:
+            logger.warning(
+                "No way was found to list the supported wheel tags "
+                "(no 'packaging' in python, setuptools or pip). "
+                "The tags are derived from the glibc version instead."
+            )
+            extra = {"manylinux_max": int(glibc_match.group(2))} if glibc_match else {}
+            tags = cls.from_python_version_and_arch(
+                minor_version=int(python_version[1]), arch=machine, **extra
+            ).python_tags
+
+        installed_packages: dict[str, str] = {}
+        for name, version in data["packages"].items():
+            installed_packages.setdefault(canonicalize_name(name), version)
+
+        return Platform(
+            python_version=python_version,
+            python_tags=list(tags),
+            arch=machine,
+            glibc_version=glibc_version,
+            runtime=runtime,
+            installed_packages=installed_packages,
+        )
 
     @classmethod
     def from_current_interpreter(cls) -> Platform:
         """
         Return a platform object that describes the current interpreter and system.
 
-        This method requires the ``packaging`` package to be installed
-        because functionality from this package is used to generate the list of
-        tags that are supported by the current platform.
-
-        The platform object returned by this method obviously depends on the
-        specific python interpreter and system architecture used to run the
-        req2flatpak script. The reason why is that this method reads platform
-        properties from the current interpreter and system.
+        The same probe is used as in :py:meth:`from_flatpak_runtime`, but it is
+        run directly in the current interpreter. The platform object returned
+        by this method obviously depends on the specific python interpreter and
+        system used to run the req2flatpak script. The field ``runtime`` is ``None``.
         """
-        return Platform(
-            python_version=cls._get_current_python_version(),
-            python_tags=cls._get_current_python_tags(),
-        )
+        return cls._platform_from_probe(_probe(), runtime=None)
 
     @classmethod
     def from_flatpak_runtime(
@@ -332,11 +359,6 @@ class PlatformFactory:
         data = cls._run_probe(ref, installation)
 
         machine = data["machine"]
-        if machine not in cls._ARCHITECTURES:
-            raise PlatformProbeError(
-                f"Unsupported architecture {machine!r} in runtime {ref}, "
-                f"must be one of {', '.join(cls._ARCHITECTURES)}."
-            )
         ref_parts = ref.split("/")
         if len(ref_parts) > 1 and ref_parts[1] and ref_parts[1] != machine:
             raise PlatformProbeError(
@@ -344,46 +366,12 @@ class PlatformFactory:
                 f"but {ref_parts[1]!r} was requested."
             )
 
-        glibc_match = re.match(r"^glibc (\d+)\.(\d+)", data["glibc"])
-        if glibc_match is None:
+        try:
+            return cls._platform_from_probe(data, runtime=ref)
+        except ValueError as error:
             raise PlatformProbeError(
-                f"Unsupported C library {data['glibc']!r} in runtime {ref}, "
-                "only glibc is supported."
-            )
-        glibc_minor = int(glibc_match.group(2))
-
-        python_version = [str(part) for part in data["python_version"]]
-        tags = data["tags"]
-        if tags is None:
-            logger.warning(
-                "Runtime %s offers no way to list the supported wheel tags "
-                "(no 'packaging' in python, setuptools or pip). "
-                "The tags are derived from the glibc version instead.",
-                ref,
-            )
-            try:
-                tags = cls.from_python_version_and_arch(
-                    minor_version=int(python_version[1]),
-                    arch=machine,
-                    manylinux_max=glibc_minor,
-                ).python_tags
-            except ValueError as error:
-                raise PlatformProbeError(
-                    f"Cannot derive wheel tags for runtime {ref}: {error}"
-                ) from error
-
-        installed_packages: dict[str, str] = {}
-        for name, version in data["packages"].items():
-            installed_packages.setdefault(canonicalize_name(name), version)
-
-        return Platform(
-            python_version=python_version,
-            python_tags=list(tags),
-            arch=machine,
-            glibc_version=f"{glibc_match.group(1)}.{glibc_minor}",
-            runtime=ref,
-            installed_packages=installed_packages,
-        )
+                f"Cannot derive wheel tags for runtime {ref}: {error}"
+            ) from error
 
     @classmethod
     def _run_probe(cls, ref: str, installation: str | None) -> dict[str, Any]:
@@ -532,7 +520,7 @@ class PlatformFactory:
           manylinux tags for, e.g., 44 for glibc 2.44. Must be at least 17.
         """
         if not minor_version:
-            minor_version = int(cls._get_current_python_version()[1])
+            minor_version = sys.version_info.minor
         cls._check_arch(arch)
         cls._check_manylinux_max(manylinux_max)
         return Platform(
@@ -1137,10 +1125,7 @@ def main():  # pylint: disable=too-many-branches
 
     # print installed packages if requested, and exit
     if options.installed_packages:
-        # pylint: disable=not-an-iterable
-        pkgs = {
-            p.metadata["Name"]: p.metadata["Version"] for p in metadata.distributions()
-        }
+        pkgs = PlatformFactory.from_current_interpreter().installed_packages
         with _open_output(options.outfile) as output_stream:
             for pkg, version in pkgs.items():
                 print(f"{pkg}=={version}", file=output_stream)
