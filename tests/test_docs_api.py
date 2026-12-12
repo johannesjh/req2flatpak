@@ -181,6 +181,14 @@ class CustomizationDocsTest(unittest.TestCase):
                 return_value=RequirementsParser.parse_string(self.requirements_txt),
             ),
             patch.object(PypiClient, "cache", {self.pypi_url: response}),
+            # The example reads the platform from a flatpak runtime, which would need
+            # flatpak and the installed runtime. Neither is available on CI runners,
+            # so the call is replaced by a platform that needs no external resources.
+            patch.object(
+                PlatformFactory,
+                "from_flatpak_runtime",
+                return_value=PlatformFactory.from_string("cp314-x86_64"),
+            ),
         ):
             build_module = self.example()
 
