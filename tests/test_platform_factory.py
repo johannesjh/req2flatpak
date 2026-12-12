@@ -2,100 +2,92 @@
 
 import json
 import re
+import tempfile
 import unittest
-from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import asdict
 from pathlib import Path
 
-from req2flatpak import PlatformFactory
+from req2flatpak import Platform, PlatformFactory
 
-
-class ExampleUsageTest(unittest.TestCase):
-    """Test to ensure that code examples in the documentation keep working."""
-
-    def example_usage(self):
-        """Demonstrates how to create a platform object from string."""
-        # example_usage1_start
-        platform = PlatformFactory.from_string("cp314-x86_64")
-        # example_usage1_end
-        return platform
-
-    def test(self):
-        """Ensures that the code example keeps working."""
-        platform = self.example_usage()
-        if platform is None:
-            self.fail("No platform was created.")
-        self.assertEqual(platform.python_version, ["3", "14"])
-        self.assertTrue(any("x86_64" in tag for tag in platform.python_tags))
-        self.assertTrue(all("aarch" not in tag for tag in platform.python_tags))
-
-
-@dataclass
-class RegressionTestData:
-    """Represents a target platform (minor_version, architecture) and saved platform info."""
-
-    minor_version: int
-    architecture: str
-    platforminfo_file: str | Path
+from .markers import requires_yaml, yaml
 
 
 class RegressionTest(unittest.TestCase):
-    """Regression test to verify that req2flatpak's platform factory returns correct platform tags."""
-
-    platform_pattern = r"^(?:py|cp)?(\d)(\d+)-(.*)$"
-    filename_pattern = r"^(?:py|cp)?(\d)(\d+)-(.*)\.platforminfo.json$"
-
-    @staticmethod
-    def _load_platform_tags_from_file(filename: Path | str) -> list[str]:
-        """Return the list of platform tags from a platforminfo .json file."""
-        with open(filename, encoding="utf-8") as f:
-            data = json.load(f)
-        return data["python_tags"]
-
-    @classmethod
-    def _testdata(cls) -> Iterable[RegressionTestData]:
-        """Yield testdata for subtests."""
-        platforminfo_files = [
-            entry
-            for entry in Path(__file__).parent.iterdir()
-            if entry.is_file() and re.match(cls.filename_pattern, entry.name)
-        ]
-        for file in platforminfo_files:
-            # parse platform string from filename:
-            platform_string_match = re.match(r"(.*)\.platforminfo\.json", file.name)
-            if platform_string_match is None:
-                raise ValueError(f"Unexpected platforminfo file name: {file.name}")
-            platform_string = platform_string_match.group(1)
-
-            # parse version and architecture from platform string:
-            platform_string_match = re.match(cls.platform_pattern, platform_string)
-            if platform_string_match is None:
-                raise ValueError(f"Unexpected platform string: {platform_string}")
-            major, minor, arch = platform_string_match.groups()
-            if major != "3":
-                raise ValueError(f"Unexpected python major version: {major}")
-            yield RegressionTestData(
-                minor_version=int(minor), architecture=arch, platforminfo_file=file
-            )
+    """Regression test to verify that req2flatpak's platform factory keeps guessing the same platform tags."""
 
     def test(self):
-        """Runs the test case."""
-        for data in self._testdata():
-            with self.subTest(platforminfo=data.platforminfo_file):
-                expected_tags = self._load_platform_tags_from_file(
-                    data.platforminfo_file
-                )
+        """Compare generated tags with each saved ``<py|cp>3<minor>-<arch>.platforminfo.json``."""
+        pattern = re.compile(r"^(?:py|cp)?3(\d+)-(.+)\.platforminfo\.json$")
+        for file in sorted(Path(__file__).parent.glob("*.platforminfo.json")):
+            match = pattern.match(file.name)
+            if match is None:
+                continue
+            minor_version, arch = match.groups()
+            with self.subTest(platforminfo=file.name):
+                expected_tags = json.loads(file.read_text(encoding="utf-8"))[
+                    "python_tags"
+                ]
                 generated_tags = PlatformFactory.from_python_version_and_arch(
-                    minor_version=int(data.minor_version), arch=data.architecture
+                    minor_version=int(minor_version), arch=arch
                 ).python_tags
                 self.assertEqual(expected_tags, generated_tags)
+
+
+class FromStringTest(unittest.TestCase):
+    """Tests for :meth:`PlatformFactory.from_string`."""
+
+    def test_valid_platform_string(self):
+        """Ensure that a platform string gives the python version and tags of that platform."""
+        platform = PlatformFactory.from_string("cp314-x86_64")
+        if platform is None:
+            self.fail("No platform was created.")
+        self.assertEqual(platform.python_version, ["3", "14"])
+        self.assertTrue(platform.python_tags)
+        self.assertTrue(all("aarch64" not in tag for tag in platform.python_tags))
+
+    def test_quoted_platforms_are_not_valid(self):
+        """Ensure that several platforms in one string are rejected (issue #84)."""
+        with self.assertRaises(ValueError):
+            PlatformFactory.from_string("cp314-x86_64 cp314-aarch64")
+
+
+class FromFileTest(unittest.TestCase):
+    """Tests for reading platform info files."""
+
+    platform = Platform(
+        python_version=["3", "14", "9"],
+        python_tags=["cp314-cp314-manylinux_2_44_x86_64", "py3-none-any"],
+        arch="x86_64",
+        glibc_version="2.44",
+        runtime="org.gnome.Platform//51",
+        installed_packages={"jinja2": "3.1.6"},
+    )
+
+    def test_json(self):
+        """Ensure that JSON files are read."""
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "x.platforminfo.json"
+            path.write_text(json.dumps(asdict(self.platform)))
+            self.assertEqual(PlatformFactory.from_file(path), self.platform)
+
+    @requires_yaml
+    def test_yaml(self):
+        """Ensure that YAML files are read."""
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "x.platforminfo.yaml"
+            path.write_text(yaml.dump(asdict(self.platform)))
+            self.assertEqual(PlatformFactory.from_file(path), self.platform)
 
 
 class ManylinuxMaxTest(unittest.TestCase):
     """Tests for the ``manylinux_max`` parameter (issue #63)."""
 
     def test_default_is_35(self):
-        """Ensure that the default stays at glibc 2.35."""
+        """
+        Ensure that the default stays at glibc 2.35.
+
+        Note that 2.35 is just a current default that is subject to change over time.
+        """
         default = PlatformFactory.from_python_version_and_arch(minor_version=14)
         explicit = PlatformFactory.from_python_version_and_arch(
             minor_version=14, manylinux_max=35

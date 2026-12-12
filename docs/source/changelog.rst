@@ -15,18 +15,26 @@ Features:
 - ``req2flatpak --platform-info REF`` reads the python version, glibc version, architecture,
   wheel tags and installed python packages from a flatpak runtime, e.g., ``org.gnome.Platform//51``.
   The options ``--user``, ``--system`` and ``--installation`` choose the flatpak installation.
-  The runtime can be for another architecture if the system can run it (qemu-user emulation).
+  Req2flatpak can probe runtimes with varying architectures, provided the system can run them (using flatpak's built-in qemu-user emulation).
   The python API provides ``PlatformFactory.from_flatpak_runtime`` (#99).
-- ``--target-platforms`` accepts platform info files in addition to short strings like ``314-x86_64``.
-  The python API provides ``PlatformFactory.from_file``.
+- ``--platform-info`` without ``REF`` and ``--installed-packages`` now uses the same probing logic as for probing flatpak runtimes.
+  It consequently now contains additional information such as ``arch``, ``glibc_version`` and ``installed_packages``.
+- Reading a platform no longer guesses wheel tags. If a runtime offers no way to list them, the platform has no tags and a warning is logged.
+  ``PlatformFactory.guess_tags`` guesses the tags heuristically if a platform has none,
+  and ``DownloadChooser.downloads`` raises a ``ValueError`` for platforms without tags.
 - The platform info format has the new optional fields ``arch``, ``glibc_version``, ``runtime`` and ``installed_packages``.
   Existing files keep working.
+- The ``--target-platforms`` CLI argument accepts platform info files in addition to short strings like ``314-x86_64``.
+  The python API provides ``PlatformFactory.from_file``.
 - The new methods ``FlatpakGenerator.write_build_module_as_json`` and ``FlatpakGenerator.write_build_module_as_yaml``
   save a build module to a file or a stream. The commandline interface uses them.
-- ``Platform.without_installed(requirements)`` leaves out the requirements that are installed already in the same version.
-- The page about the commandline interface now describes the whole workflow, from pinning requirements to including the build module in a manifest.
-- The recipes page is dissolved: the commandline interface page (``cli``) and the python API page (``api``) each contain their own how-tos,
-  and the new FAQ page answers common questions and links to them.
+- ``RequirementsFilter.omit_installed(requirements, platform)`` leaves out the requirements that are installed already in the same version.
+  ``RequirementsFilter.is_installed(requirement, platform)`` checks a single requirement.
+  The documentation makes it clear that users are still expected to pre-process a list of fully resolved, pinned requirements that fit the target platform prior to using req2flatpak.
+- The documentation page about the commandline interface now describes the whole workflow, from pinning requirements to including the build module in a manifest.
+- The documentation page with recipes is dissolved because it had too much redundant information.
+  It contents now live in the the commandline interface page (``cli``) and the python API page (``api``).
+- Additional documentation pages for FAQ and for specifying requirements have been added.
 
 Fixes:
 
@@ -40,7 +48,7 @@ Improvements for Development:
 - CI runs on ubuntu-26.04, the current Ubuntu LTS release.
 - Tests that need flatpak (and qemu for aarch64) live in ``tests_flatpak`` and are skipped if these are not available.
   CI runs the other tests only, with the new ``make test-no-flatpak``.
-
+- The makefile follows what GNOME Builder expects as usual target names.
 
 
 v0.4.0 (2026-11-28)
