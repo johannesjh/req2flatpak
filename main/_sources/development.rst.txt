@@ -111,12 +111,37 @@ You are very welcome to contribute improvements back to the original req2flatpak
 Running Tests
 -------------
 
-Use the ``make test`` command to run automated tests.
-Most tests run without flatpak installed.
-Only the tests in the directory ``tests_flatpak`` need flatpak and the GNOME 51 runtime;
-they are skipped if these are missing.
-Use ``make test-no-flatpak`` to run all other tests, without these.
-CI runs ``make test-no-flatpak``.
+Use the ``make test`` command to run all automated tests.
+
+Alternatively, use ``make test-offline`` to skip the tests that need PyPI without even trying to reach it.
+It sets the environment variable ``REQ2FLATPAK_TEST_OFFLINE``, which you can also set yourself.
+The continuous integration (CI) also runs ``make test-offline``.
+
+Caveat:
+Some tests are skipped depending on your system configuration.
+You can run the tests with a ``-v`` flag to see which tests were run and which were skipped.
+
+Why are some tests skipped?
+This is because some tests require external resources
+such as the live PyPI service,
+a flatpak installation with a runtime platform installed,
+qemu if that runtime platform uses a different architecture from the host system.
+It makes sense to skip these tests on systems that don't meet these requirements.
+
+How are the tests skipped?
+Test cases are annotated using decorators defined in ``tests/markers.py``.
+They can be used on test methods and on test classes.
+The following decorators are available:
+
+.. py:currentmodule:: tests.markers
+
+.. autodata:: requires_pypi
+   :no-value:
+
+.. autodata:: requires_yaml
+   :no-value:
+
+.. autofunction:: requires_flatpak_runtime
 
 
 Recording Reference Data
@@ -164,18 +189,7 @@ Use `pre-commit <https://pre-commit.com/>`__ to prettify and lint the code befor
    pre-commit install  # activates pre-commit in the current git repo
 
    # to prettify and lint all code
-   pre-commit run --all
-
-   # to prettify and lint only staged changes
-   pre-commit run
-
-
-The hooks run ruff (linting and formatting, including rules for docstrings, import order,
-python syntax upgrades and security issues) and ty (type checking) on the python files,
-and prettier, rstcheck and Poetry checks on the other files.
-
-If this doesn't work, you can skip specific checks by prepending ``SKIP=<hook-id>`` like so: ``SKIP=poetry-lock git commit``. You can disable all hooks for a commit by using ``git commit -n`` or disable pre-commit entirely for the repository with ``pre-commit uninstall``.
-We welcome your contributions even if your workflow differs from what we recommend here.
+   make lint
 
 
 Updating Dependencies
@@ -244,6 +258,7 @@ To remove a preview of a branch, delete its directory from ``gh-pages``.
 Publishing a Release
 --------------------
 
+A release is published by tagging a version number such as ``v1.2.3`` on the main branch.
 Use the following steps to publish a release of req2flatpak:
 
 * Enter the version number to be released in ``pyproject.toml``, e.g., ``version = "1.2.3"``. Commit and push this change to a branch and create a merge request.

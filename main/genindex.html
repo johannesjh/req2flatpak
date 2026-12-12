@@ -43,6 +43,7 @@
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="introduction.html">Introduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="requirements.html">Specifying Requirements</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api.html">Python API</a></li>
 <li class="toctree-l1"><a class="reference internal" href="cli.html">Commandline Interface (CLI)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="faq.html">Frequently Asked Questions</a></li>
@@ -86,6 +87,7 @@
  | <a href="#G"><strong>G</strong></a>
  | <a href="#I"><strong>I</strong></a>
  | <a href="#M"><strong>M</strong></a>
+ | <a href="#O"><strong>O</strong></a>
  | <a href="#P"><strong>P</strong></a>
  | <a href="#R"><strong>R</strong></a>
  | <a href="#S"><strong>S</strong></a>
@@ -164,11 +166,13 @@
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api.html#req2flatpak.PypiClient.get_release">get_release() (req2flatpak.PypiClient class method)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api.html#req2flatpak.PypiClient.get_releases">get_releases() (req2flatpak.PypiClient class method)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api.html#req2flatpak.Platform.glibc_version">glibc_version (req2flatpak.Platform attribute)</a>
+</li>
+      <li><a href="api.html#req2flatpak.PlatformFactory.guess_tags">guess_tags() (req2flatpak.PlatformFactory class method)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -179,12 +183,24 @@
       <li><a href="api.html#req2flatpak.Platform.installed_packages">installed_packages (req2flatpak.Platform attribute)</a>
 </li>
   </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api.html#req2flatpak.RequirementsFilter.is_installed">is_installed() (req2flatpak.RequirementsFilter class method)</a>
+</li>
+  </ul></td>
 </tr></table>
 
 <h2 id="M">M</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api.html#req2flatpak.DownloadChooser.matches">matches() (req2flatpak.DownloadChooser class method)</a>
+</li>
+  </ul></td>
+</tr></table>
+
+<h2 id="O">O</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api.html#req2flatpak.RequirementsFilter.omit_installed">omit_installed() (req2flatpak.RequirementsFilter class method)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -226,9 +242,17 @@
 </li>
       <li><a href="api.html#req2flatpak.Requirement">Requirement (class in req2flatpak)</a>
 </li>
+      <li><a href="api.html#req2flatpak.RequirementsFilter">RequirementsFilter (class in req2flatpak)</a>
+</li>
+      <li><a href="api.html#req2flatpak.RequirementsParser">RequirementsParser (class in req2flatpak)</a>
+</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="api.html#req2flatpak.RequirementsParser">RequirementsParser (class in req2flatpak)</a>
+      <li><a href="development.html#tests.markers.requires_flatpak_runtime">requires_flatpak_runtime() (in module tests.markers)</a>
+</li>
+      <li><a href="development.html#tests.markers.requires_pypi">requires_pypi (in module tests.markers)</a>
+</li>
+      <li><a href="development.html#tests.markers.requires_yaml">requires_yaml (in module tests.markers)</a>
 </li>
       <li><a href="api.html#req2flatpak.Platform.runtime">runtime (req2flatpak.Platform attribute)</a>
 </li>
@@ -268,8 +292,6 @@
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="api.html#req2flatpak.Platform.without_installed">without_installed() (req2flatpak.Platform method)</a>
-</li>
       <li><a href="api.html#req2flatpak.FlatpakGenerator.write_build_module_as_json">write_build_module_as_json() (req2flatpak.FlatpakGenerator class method)</a>
 </li>
       <li><a href="api.html#req2flatpak.FlatpakGenerator.write_build_module_as_yaml">write_build_module_as_yaml() (req2flatpak.FlatpakGenerator class method)</a>

@@ -20,7 +20,7 @@
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="Commandline Interface (CLI)" href="cli.html" />
-    <link rel="prev" title="Installation" href="installation.html" /> 
+    <link rel="prev" title="Specifying Requirements" href="requirements.html" /> 
 </head>
 
 <body class="wy-body-for-nav"> 
@@ -46,8 +46,26 @@
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="introduction.html">Introduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="requirements.html">Specifying Requirements</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Python API</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#example">Example</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#detailed-example-with-customization-options">Detailed Example with Customization Options</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#reading-requirements">Reading Requirements</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#requirements">Requirements</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#req2flatpak.Requirement"><code class="docutils literal notranslate"><span class="pre">Requirement</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#requirementsparser">RequirementsParser</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#req2flatpak.RequirementsParser"><code class="docutils literal notranslate"><span class="pre">RequirementsParser</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#refining-or-tweaking-requirements">Refining or tweaking requirements</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#skipping-packages-that-the-runtime-already-provides">Skipping packages that the runtime already provides</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#req2flatpak.RequirementsFilter"><code class="docutils literal notranslate"><span class="pre">RequirementsFilter</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
 <li class="toctree-l2"><a class="reference internal" href="#specifying-target-platforms">Specifying Target Platforms</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#platforms">Platforms</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="#req2flatpak.Platform"><code class="docutils literal notranslate"><span class="pre">Platform</span></code></a></li>
@@ -58,18 +76,6 @@
 <li class="toctree-l4"><a class="reference internal" href="#req2flatpak.PlatformProbeError"><code class="docutils literal notranslate"><span class="pre">PlatformProbeError</span></code></a></li>
 </ul>
 </li>
-</ul>
-</li>
-<li class="toctree-l2"><a class="reference internal" href="#specifying-package-requirements">Specifying Package Requirements</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="#requirements">Requirements</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="#req2flatpak.Requirement"><code class="docutils literal notranslate"><span class="pre">Requirement</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="#requirementsparser">RequirementsParser</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="#req2flatpak.RequirementsParser"><code class="docutils literal notranslate"><span class="pre">RequirementsParser</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="#skipping-packages">Skipping packages</a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="#querying-package-indices-for-available-releases">Querying Package Indices for Available Releases</a><ul>
@@ -98,7 +104,6 @@
 </li>
 </ul>
 </li>
-<li class="toctree-l2"><a class="reference internal" href="#customization-options">Customization Options</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="cli.html">Commandline Interface (CLI)</a></li>
@@ -141,49 +146,256 @@ This lets you programmatically tweak and tune the behavior as needed.</p>
 <p>You can use the following code as an example to get started with your script.
 The code demonstrates how to generate a flatpak-builder build module
 in order to install python packages on a specific flatpak target platform.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># /// script</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="ch">#!/usr/bin/env -S uv run --script</span>
+<span class="c1"># /// script</span>
 <span class="c1"># dependencies = ["req2flatpak"]</span>
 <span class="c1"># ///</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">req2flatpak</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-    <span class="n">DownloadChooser</span><span class="p">,</span>
-    <span class="n">FlatpakGenerator</span><span class="p">,</span>
-    <span class="n">PlatformFactory</span><span class="p">,</span>
-    <span class="n">PypiClient</span><span class="p">,</span>
-    <span class="n">RequirementsParser</span><span class="p">,</span>
-<span class="p">)</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">req2flatpak</span>
 
-<span class="n">platforms</span> <span class="o">=</span> <span class="p">[</span><span class="n">PlatformFactory</span><span class="o">.</span><span class="n">from_string</span><span class="p">(</span><span class="s2">"cp314-x86_64"</span><span class="p">)]</span>
-<span class="n">requirements</span> <span class="o">=</span> <span class="n">RequirementsParser</span><span class="o">.</span><span class="n">parse_file</span><span class="p">(</span><span class="s2">"requirements.txt"</span><span class="p">)</span>
-<span class="n">releases</span> <span class="o">=</span> <span class="n">PypiClient</span><span class="o">.</span><span class="n">get_releases</span><span class="p">(</span><span class="n">requirements</span><span class="p">)</span>
+<span class="n">requirements</span> <span class="o">=</span> <span class="n">req2flatpak</span><span class="o">.</span><span class="n">RequirementsParser</span><span class="o">.</span><span class="n">parse_file</span><span class="p">(</span><span class="s2">"requirements.txt"</span><span class="p">)</span>
+<span class="n">platforms</span> <span class="o">=</span> <span class="p">[</span><span class="n">req2flatpak</span><span class="o">.</span><span class="n">PlatformFactory</span><span class="o">.</span><span class="n">from_string</span><span class="p">(</span><span class="s2">"cp314-x86_64"</span><span class="p">)]</span>
+<span class="n">releases</span> <span class="o">=</span> <span class="n">req2flatpak</span><span class="o">.</span><span class="n">PypiClient</span><span class="o">.</span><span class="n">get_releases</span><span class="p">(</span><span class="n">requirements</span><span class="p">)</span>
 <span class="n">downloads</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="n">DownloadChooser</span><span class="o">.</span><span class="n">wheel_or_sdist</span><span class="p">(</span><span class="n">release</span><span class="p">,</span> <span class="n">platform</span><span class="p">)</span>
+    <span class="n">req2flatpak</span><span class="o">.</span><span class="n">DownloadChooser</span><span class="o">.</span><span class="n">wheel_or_sdist</span><span class="p">(</span><span class="n">release</span><span class="p">,</span> <span class="n">platform</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">release</span> <span class="ow">in</span> <span class="n">releases</span>
     <span class="k">for</span> <span class="n">platform</span> <span class="ow">in</span> <span class="n">platforms</span>
 <span class="p">}</span>
-<span class="n">FlatpakGenerator</span><span class="o">.</span><span class="n">write_build_module_as_json</span><span class="p">(</span>
+<span class="n">req2flatpak</span><span class="o">.</span><span class="n">FlatpakGenerator</span><span class="o">.</span><span class="n">write_build_module_as_json</span><span class="p">(</span>
     <span class="s2">"python3-packages.json"</span><span class="p">,</span> <span class="n">requirements</span><span class="p">,</span> <span class="n">downloads</span>
 <span class="p">)</span>
 </pre></div>
 </div>
 <p>The code starts with a header that declares req2flatpak as a dependency,
 so that you can run the script with <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">run</span></code>, which installs req2flatpak automatically.
-It continues with the imports from req2flatpak that you need.
+It imports req2flatpak.
 It then uses req2flatpak to generate a build module in five steps:</p>
 <ol class="arabic simple">
+<li><p>read the requirements, i.e., what python packages need to be installed,</p></li>
 <li><p>define the target platforms,</p></li>
-<li><p>specify the python packages to be installed,</p></li>
 <li><p>query PyPI about available downloads,</p></li>
 <li><p>choose downloads that are compatible with the target platforms,</p></li>
 <li><p>generate the flatpak-builder build module and save it to a file.</p></li>
 </ol>
-<p>…if you include the resulting build module in a flatpak build,
+<p>If you then include the resulting build module in a flatpak build,
 the module will install the required packages.</p>
 <p>Using the python API has the benefit that you can modify and tweak the behavior in a very flexible way.
 E.g., in each step in the above script, you could modify or tweak the data and/or invocations.
-For further details, see section <a class="reference internal" href="#customization"><span class="std std-ref">Customization Options</span></a>
+For further details, see section <a class="reference internal" href="#customization"><span class="std std-ref">Detailed Example with Customization Options</span></a>
 and the sections below.</p>
 <p>The following sections explain in detail how you can use req2flatpak’s python api in your custom script.
-For further inspiration you can also have a look at how req2flatpak’s <code class="xref py py-meth docutils literal notranslate"><span class="pre">main()</span></code> method is implemented.</p>
+For further inspiration you can also have a look at how req2flatpak’s <code class="docutils literal notranslate"><span class="pre">main</span></code> function is implemented.</p>
+</section>
+<section id="detailed-example-with-customization-options">
+<span id="customization"></span><h2>Detailed Example with Customization Options<a class="headerlink" href="#detailed-example-with-customization-options" title="Link to this heading"></a></h2>
+<p>Using req2flatpak’s Python API gives many options for customization.
+In your script, you have all the freedom in the world to modify each step as you see fit.</p>
+<p>For example:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Read (or otherwise create) your requirements list:</span>
+<span class="n">requirements</span> <span class="o">=</span> <span class="n">RequirementsParser</span><span class="o">.</span><span class="n">parse_file</span><span class="p">(</span><span class="s2">"requirements.txt"</span><span class="p">)</span>
+
+<span class="c1"># Optionally tweak the requirements list that was parsed by req2flatpak.</span>
+<span class="c1"># For example, you may wish to remove package "example":</span>
+<span class="n">requirements</span> <span class="o">=</span> <span class="p">{</span><span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">requirements</span> <span class="k">if</span> <span class="n">r</span><span class="o">.</span><span class="n">package</span> <span class="o">!=</span> <span class="s2">"example"</span><span class="p">}</span>
+
+<span class="c1"># Read target platform info precisely from a flatpak runtime...</span>
+<span class="n">platform</span> <span class="o">=</span> <span class="n">PlatformFactory</span><span class="o">.</span><span class="n">from_flatpak_runtime</span><span class="p">(</span>  <span class="c1"># noqa: F841</span>
+    <span class="s2">"org.gnome.Platform//51"</span><span class="p">,</span> <span class="n">installation</span><span class="o">=</span><span class="s2">"user"</span>
+<span class="p">)</span>
+
+<span class="c1"># ...or you may want to roughly define the target platform the quick and easy way:</span>
+<span class="n">platforms</span> <span class="o">=</span> <span class="p">[</span><span class="n">PlatformFactory</span><span class="o">.</span><span class="n">from_string</span><span class="p">(</span><span class="s2">"cp314-x86_64"</span><span class="p">)]</span>
+
+<span class="c1"># You can use req2flatpak's built-in PypiClient,</span>
+<span class="c1"># or optionally query other package indices by implementing a class similar to PyPiClient:</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">MyClient</span><span class="p">(</span><span class="n">PypiClient</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Custom client for querying another package index instead of PyPi."""</span>
+
+<span class="c1"># Look up available releases online in the package index:</span>
+<span class="n">releases</span> <span class="o">=</span> <span class="n">MyClient</span><span class="o">.</span><span class="n">get_releases</span><span class="p">(</span><span class="n">requirements</span><span class="p">)</span>
+
+<span class="c1"># Choose downloads with one of the ``DownloadChooser`` methods.</span>
+<span class="c1"># (Use ``sdist_or_wheel`` instead if you prefer source packages over wheels.)</span>
+<span class="n">downloads</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="n">DownloadChooser</span><span class="o">.</span><span class="n">wheel_or_sdist</span><span class="p">(</span><span class="n">release</span><span class="p">,</span> <span class="n">platform</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">release</span> <span class="ow">in</span> <span class="n">releases</span>
+    <span class="k">for</span> <span class="n">platform</span> <span class="ow">in</span> <span class="n">platforms</span>
+<span class="p">}</span>
+
+<span class="c1"># Optionally tweak the downloads list.</span>
+
+<span class="c1"># Optionally modify the commandline options that will be passed to pip-install</span>
+<span class="c1"># by defining a custom pip_install template. E.g., to ignore preinstalled packages:</span>
+<span class="n">custom_template</span> <span class="o">=</span> <span class="n">FlatpakGenerator</span><span class="o">.</span><span class="n">default_pip_install_template</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span>
+    <span class="s2">"pip3 install"</span><span class="p">,</span> <span class="s2">"pip3 install --ignore-installed"</span>
+<span class="p">)</span>
+
+<span class="c1"># Generate the flatpak build module:</span>
+<span class="n">build_module</span> <span class="o">=</span> <span class="n">FlatpakGenerator</span><span class="o">.</span><span class="n">build_module</span><span class="p">(</span>
+    <span class="n">requirements</span><span class="p">,</span> <span class="n">downloads</span><span class="p">,</span> <span class="n">pip_install_template</span><span class="o">=</span><span class="n">custom_template</span>
+<span class="p">)</span>
+
+<span class="c1"># Optionally, tweak the build module that was generated by req2flatpak.</span>
+<span class="c1"># For example, to provide a meaningful name for your build module:</span>
+<span class="n">build_module</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"my-custom-app-name"</span>
+
+<span class="c1"># Convert to JSON or YAML as you wish:</span>
+<span class="n">json_str</span> <span class="o">=</span> <span class="n">FlatpakGenerator</span><span class="o">.</span><span class="n">build_module_as_str</span><span class="p">(</span>
+    <span class="n">requirements</span><span class="p">,</span> <span class="n">downloads</span><span class="p">,</span> <span class="n">pip_install_template</span><span class="o">=</span><span class="n">custom_template</span>
+<span class="p">)</span>
+<span class="n">yaml_str</span> <span class="o">=</span> <span class="n">FlatpakGenerator</span><span class="o">.</span><span class="n">build_module_as_yaml_str</span><span class="p">(</span>
+    <span class="n">requirements</span><span class="p">,</span> <span class="n">downloads</span><span class="p">,</span> <span class="n">pip_install_template</span><span class="o">=</span><span class="n">custom_template</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="reading-requirements">
+<span id="api-requirements"></span><h2>Reading Requirements<a class="headerlink" href="#reading-requirements" title="Link to this heading"></a></h2>
+<p>This section explains how you can read and use requirements in req2flatpak.
+Important note:
+req2flatpak does not resolve or pin dependencies.
+Instead it expects fully resolved and pinned requirements.
+See <a class="reference internal" href="requirements.html#specifying-requirements"><span class="std std-ref">Specifying Requirements</span></a> for what that means and how to create them.</p>
+<section id="requirements">
+<h3>Requirements<a class="headerlink" href="#requirements" title="Link to this heading"></a></h3>
+<p>Requirements are represented in req2flatpak as a dataclass, as follows:</p>
+<dl class="py class">
+<dt class="sig sig-object py" id="req2flatpak.Requirement">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">req2flatpak.</span></span><span class="sig-name descname"><span class="pre">Requirement</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">package</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">version</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#req2flatpak.Requirement" title="Link to this definition"></a></dt>
+<dd><p>Represents a python package requirement.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="req2flatpak.Requirement.package">
+<span class="sig-name descname"><span class="pre">package</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#req2flatpak.Requirement.package" title="Link to this definition"></a></dt>
+<dd><p>A python package name.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="req2flatpak.Requirement.version">
+<span class="sig-name descname"><span class="pre">version</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#req2flatpak.Requirement.version" title="Link to this definition"></a></dt>
+<dd><p>The exact version of the package.</p>
+</dd></dl>
+
+</dd></dl>
+
+</section>
+<section id="requirementsparser">
+<h3>RequirementsParser<a class="headerlink" href="#requirementsparser" title="Link to this heading"></a></h3>
+<p>There are many options for how to create a requirement object in your code.
+One option is to use methods from req2flatpak’s <code class="docutils literal notranslate"><span class="pre">RequirementsParser</span></code> class,
+as in the following example:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Read requirements from a requirements.txt file:</span>
+<span class="n">requirements</span> <span class="o">=</span> <span class="n">RequirementsParser</span><span class="o">.</span><span class="n">parse_file</span><span class="p">(</span><span class="s2">"requirements.txt"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Documentation of all methods provided by the <code class="docutils literal notranslate"><span class="pre">RequirementsParser</span></code> class:</p>
+<dl class="py class">
+<dt class="sig sig-object py" id="req2flatpak.RequirementsParser">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">req2flatpak.</span></span><span class="sig-name descname"><span class="pre">RequirementsParser</span></span><a class="headerlink" href="#req2flatpak.RequirementsParser" title="Link to this definition"></a></dt>
+<dd><p>Parses requirements.txt files in a very simple way.</p>
+<p>This methods expects all versions to be pinned, and it does not
+resolve dependencies.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="req2flatpak.RequirementsParser.parse_file">
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">parse_file</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">file</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#req2flatpak.Requirement" title="req2flatpak.Requirement"><span class="pre">Requirement</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#req2flatpak.RequirementsParser.parse_file" title="Link to this definition"></a></dt>
+<dd><p>Parse a requirements.txt file into a list of Requirement objects.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="req2flatpak.RequirementsParser.parse_string">
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">parse_string</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">requirements_txt</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#req2flatpak.Requirement" title="req2flatpak.Requirement"><span class="pre">Requirement</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#req2flatpak.RequirementsParser.parse_string" title="Link to this definition"></a></dt>
+<dd><p>Parse requirements.txt string content into a list of Requirement objects.</p>
+</dd></dl>
+
+</dd></dl>
+
+<p>It is important to note that req2flatpak’s <code class="docutils literal notranslate"><span class="pre">RequirementsParser</span></code> expects all package versions to be fully specified.
+For example, it will not accept a package version specification such as <code class="docutils literal notranslate"><span class="pre">requests</span> <span class="pre">&gt;=</span> <span class="pre">2.0</span></code>.
+Instead, it expects all versions to be pinned using the <code class="docutils literal notranslate"><span class="pre">==</span></code> operator, such as, e.g., <code class="docutils literal notranslate"><span class="pre">requests</span> <span class="pre">==</span> <span class="pre">2.0</span></code>.
+Otherwise, it raises an error.</p>
+</section>
+<section id="refining-or-tweaking-requirements">
+<span id="api-tweak-requirements"></span><h3>Refining or tweaking requirements<a class="headerlink" href="#refining-or-tweaking-requirements" title="Link to this heading"></a></h3>
+<p>There are several reasons why you may want req2flatpak to skip a package.
+For example, the flatpak runtime or the base app already provides it,
+or you want install it in another way, or you do not need it in your flatpak.</p>
+<p>In your script, you are free to modify the list of packages as you wish,
+as shown in the following example.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">platforms</span> <span class="o">=</span> <span class="p">[</span><span class="n">PlatformFactory</span><span class="o">.</span><span class="n">from_string</span><span class="p">(</span><span class="s2">"cp314-x86_64"</span><span class="p">)]</span>
+<span class="n">requirements</span> <span class="o">=</span> <span class="n">RequirementsParser</span><span class="o">.</span><span class="n">parse_file</span><span class="p">(</span><span class="s2">"requirements.txt"</span><span class="p">)</span>
+
+<span class="c1"># Remove the packages that this build module shall not install,</span>
+<span class="c1"># for example because the runtime provides them already.</span>
+<span class="c1"># Do this before querying PyPI, so that nothing is downloaded or installed for them.</span>
+<span class="c1"># (canonicalize_name makes "Jinja2", "jinja2" and "JINJA2" the same name.)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">packaging.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">canonicalize_name</span>
+
+<span class="n">skipped_packages</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"jinja2"</span><span class="p">,</span> <span class="s2">"markupsafe"</span><span class="p">}</span>
+<span class="n">requirements</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="n">r</span>
+    <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">requirements</span>
+    <span class="k">if</span> <span class="n">canonicalize_name</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">package</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">skipped_packages</span>
+<span class="p">]</span>
+
+<span class="n">releases</span> <span class="o">=</span> <span class="n">PypiClient</span><span class="o">.</span><span class="n">get_releases</span><span class="p">(</span><span class="n">requirements</span><span class="p">)</span>
+<span class="n">downloads</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="n">DownloadChooser</span><span class="o">.</span><span class="n">wheel_or_sdist</span><span class="p">(</span><span class="n">release</span><span class="p">,</span> <span class="n">platform</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">release</span> <span class="ow">in</span> <span class="n">releases</span>
+    <span class="k">for</span> <span class="n">platform</span> <span class="ow">in</span> <span class="n">platforms</span>
+<span class="p">}</span>
+<span class="n">build_module</span> <span class="o">=</span> <span class="n">FlatpakGenerator</span><span class="o">.</span><span class="n">build_module</span><span class="p">(</span><span class="n">requirements</span><span class="p">,</span> <span class="n">downloads</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="skipping-packages-that-the-runtime-already-provides">
+<span id="api-skip-packages"></span><h3>Skipping packages that the runtime already provides<a class="headerlink" href="#skipping-packages-that-the-runtime-already-provides" title="Link to this heading"></a></h3>
+<p>A common need is to skip packages that are already pre-installed in the target platform.
+This should primarily be done in a pre-processing step
+(as recommended and described in <a class="reference internal" href="#api-requirements"><span class="std std-ref">specifying requirements</span></a>)
+because req2flatpak does not resolve or pin requirements.</p>
+<p>Once you have your requirements ready
+(i.e., fully resolved, pinned, and fitting to your target platform),
+you can tweak them in your script as you wish or need for your specific app build.
+You can find helper methods in req2flatpak’s <a class="reference internal" href="#req2flatpak.RequirementsFilter" title="req2flatpak.RequirementsFilter"><code class="xref py py-class docutils literal notranslate"><span class="pre">RequirementsFilter</span></code></a> class for that purpose:</p>
+<dl class="py class">
+<dt class="sig sig-object py" id="req2flatpak.RequirementsFilter">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">req2flatpak.</span></span><span class="sig-name descname"><span class="pre">RequirementsFilter</span></span><a class="headerlink" href="#req2flatpak.RequirementsFilter" title="Link to this definition"></a></dt>
+<dd><p>Filters requirements, for example to omit those that a platform already provides.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="req2flatpak.RequirementsFilter.is_installed">
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">is_installed</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">requirement</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#req2flatpak.Requirement" title="req2flatpak.Requirement"><span class="pre">Requirement</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">platform</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#req2flatpak.Platform" title="req2flatpak.Platform"><span class="pre">Platform</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">bool</span></span></span><a class="headerlink" href="#req2flatpak.RequirementsFilter.is_installed" title="Link to this definition"></a></dt>
+<dd><p>Return True if the requirement is already installed on the platform.</p>
+<p>A requirement is installed if the platform has a package with the same normalized name and the same version.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="req2flatpak.RequirementsFilter.omit_installed">
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">omit_installed</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">requirements</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Iterable</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#req2flatpak.Requirement" title="req2flatpak.Requirement"><span class="pre">Requirement</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">platform</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#req2flatpak.Platform" title="req2flatpak.Platform"><span class="pre">Platform</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#req2flatpak.Requirement" title="req2flatpak.Requirement"><span class="pre">Requirement</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#req2flatpak.RequirementsFilter.omit_installed" title="Link to this definition"></a></dt>
+<dd><p>Return the requirements that are not already installed on the platform.</p>
+<p>Requirements are omitted if they have the same normalized package name and same version as what comes installed.</p>
+</dd></dl>
+
+</dd></dl>
+
+<p>For example, you can use the <a class="reference internal" href="#req2flatpak.RequirementsFilter" title="req2flatpak.RequirementsFilter"><code class="xref py py-class docutils literal notranslate"><span class="pre">RequirementsFilter</span></code></a> class
+to omit requirements that come pre-installed in the platform as follows:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Read platform info from a flatpak runtime,</span>
+<span class="c1"># including what packages come pre-installed with the runtime:</span>
+<span class="n">platform</span> <span class="o">=</span> <span class="n">PlatformFactory</span><span class="o">.</span><span class="n">from_flatpak_runtime</span><span class="p">(</span>
+    <span class="s2">"org.gnome.Platform//51"</span><span class="p">,</span> <span class="n">installation</span><span class="o">=</span><span class="s2">"user"</span>
+<span class="p">)</span>
+
+<span class="c1"># Skip requirements that the runtime already satisfies:</span>
+<span class="n">requirements</span> <span class="o">=</span> <span class="n">RequirementsParser</span><span class="o">.</span><span class="n">parse_file</span><span class="p">(</span><span class="s2">"requirements.txt"</span><span class="p">)</span>
+<span class="n">requirements</span> <span class="o">=</span> <span class="n">RequirementsFilter</span><span class="o">.</span><span class="n">omit_installed</span><span class="p">(</span><span class="n">requirements</span><span class="p">,</span> <span class="n">platform</span><span class="p">)</span>
+
+<span class="c1"># Now proceed as usual to create the flatpak build module:</span>
+<span class="n">releases</span> <span class="o">=</span> <span class="n">PypiClient</span><span class="o">.</span><span class="n">get_releases</span><span class="p">(</span><span class="n">requirements</span><span class="p">)</span>
+<span class="n">downloads</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="n">DownloadChooser</span><span class="o">.</span><span class="n">wheel_or_sdist</span><span class="p">(</span><span class="n">release</span><span class="p">,</span> <span class="n">platform</span><span class="p">)</span> <span class="k">for</span> <span class="n">release</span> <span class="ow">in</span> <span class="n">releases</span>
+<span class="p">}</span>
+<span class="n">build_module</span> <span class="o">=</span> <span class="n">FlatpakGenerator</span><span class="o">.</span><span class="n">build_module</span><span class="p">(</span><span class="n">requirements</span><span class="p">,</span> <span class="n">downloads</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
 </section>
 <section id="specifying-target-platforms">
 <h2>Specifying Target Platforms<a class="headerlink" href="#specifying-target-platforms" title="Link to this heading"></a></h2>
@@ -199,13 +411,13 @@ when choosing package downloads to install on this platform.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="req2flatpak.Platform.arch">
 <span class="sig-name descname"><span class="pre">arch</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#req2flatpak.Platform.arch" title="Link to this definition"></a></dt>
-<dd><p>The system architecture, either <code class="docutils literal notranslate"><span class="pre">&quot;x86_64&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;aarch64&quot;</span></code>.</p>
+<dd><p>The system architecture as reported by the platform, e.g., <code class="docutils literal notranslate"><span class="pre">&quot;x86_64&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;aarch64&quot;</span></code>.</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="req2flatpak.Platform.glibc_version">
 <span class="sig-name descname"><span class="pre">glibc_version</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#req2flatpak.Platform.glibc_version" title="Link to this definition"></a></dt>
-<dd><p>The version of the C library, for example <code class="docutils literal notranslate"><span class="pre">&quot;2.44&quot;</span></code>.</p>
+<dd><p>The version of the glibc C library, for example <code class="docutils literal notranslate"><span class="pre">&quot;2.44&quot;</span></code>. <code class="docutils literal notranslate"><span class="pre">None</span></code> if unknown, e.g., on musl.</p>
 </dd></dl>
 
 <dl class="py attribute">
@@ -232,19 +444,10 @@ when choosing package downloads to install on this platform.</p>
 <dd><p>The flatpak runtime ref that this platform was read from.</p>
 </dd></dl>
 
-<dl class="py method">
-<dt class="sig sig-object py" id="req2flatpak.Platform.without_installed">
-<span class="sig-name descname"><span class="pre">without_installed</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">requirements</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Iterable</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#req2flatpak.Requirement" title="req2flatpak.Requirement"><span class="pre">Requirement</span></a><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#req2flatpak.Requirement" title="req2flatpak.Requirement"><span class="pre">Requirement</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#req2flatpak.Platform.without_installed" title="Link to this definition"></a></dt>
-<dd><p>Return the requirements that are not already installed on this platform.</p>
-<p>Helper method to filter a list of requirements, omitting those that come installed as part of the platform.
-Requirements are omitted if they have the same normalized package name and same version as what comes installed.</p>
 </dd></dl>
 
-</dd></dl>
-
-<p>There are many options how to create platform objects.
-You can create platform objects any way you wish in your script.
-And you can use functionality from req2flatpak, as described below.</p>
+<p>You can create platform objects any way you wish in your script.
+The <a class="reference internal" href="#req2flatpak.PlatformFactory" title="req2flatpak.PlatformFactory"><code class="xref py py-class docutils literal notranslate"><span class="pre">PlatformFactory</span></code></a> class provides some methods to help you with that.</p>
 </section>
 <section id="platformfactory">
 <h3>PlatformFactory<a class="headerlink" href="#platformfactory" title="Link to this heading"></a></h3>
@@ -254,15 +457,13 @@ And you can use functionality from req2flatpak, as described below.</p>
 </pre></div>
 </div>
 <p id="api-choose-target-platform">There are three ways to specify a target platform with the <code class="docutils literal notranslate"><span class="pre">PlatformFactory</span></code>.
-Use the python version of the flatpak runtime, for example 3.14 if the runtime ships python 3.14.
-Wheels that are built for another python version typically cannot be installed.
-If you build for more than one platform, create one platform object for each platform.</p>
-<p><strong>From a platform string.</strong>
+From a platform string, from a flatpak runtime, and from a platform info file.</p>
+<p><strong>1. From a platform string.</strong>
 The quickest way is a platform string in the format <code class="docutils literal notranslate"><span class="pre">&lt;python</span> <span class="pre">version&gt;-&lt;architecture&gt;</span></code>,
 for example <code class="docutils literal notranslate"><span class="pre">cp314-x86_64</span></code> or <code class="docutils literal notranslate"><span class="pre">cp314-aarch64</span></code>.
 Such a platform is an approximation:
-req2flatpak estimates the wheel tags that the system supports,
-and the platform does not know which python packages are installed on the system.</p>
+req2flatpak estimates the wheel tags that the system platform will likely support.
+For example:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># The format is "&lt;python version&gt;-&lt;architecture&gt;".</span>
 <span class="c1"># Create one platform object per target platform:</span>
 <span class="n">platforms</span> <span class="o">=</span> <span class="p">[</span>
@@ -283,39 +484,47 @@ and the platform does not know which python packages are installed on the system
 <span class="p">)</span>
 </pre></div>
 </div>
-<p id="api-manylinux-max">The estimated tags cover glibc versions up to 2.35 by default.
-If the target platform has a newer glibc, set <code class="docutils literal notranslate"><span class="pre">manylinux_max</span></code> as shown above.
-Reading the platform from a runtime (next) avoids estimating.</p>
-<p><strong>From a flatpak runtime.</strong>
-To be exact, read the platform from the flatpak runtime that you build for.
-The runtime must be installed already.
-req2flatpak runs a small probe inside the runtime,
-which reads the python version, the glibc version, the wheel tags
-and the python packages that the runtime provides.
-The ref of the runtime has the form <code class="docutils literal notranslate"><span class="pre">NAME/ARCH/BRANCH</span></code>,
-where an empty <code class="docutils literal notranslate"><span class="pre">ARCH</span></code> means the architecture of this machine.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># The runtime must be installed. Its ref has the form NAME/ARCH/BRANCH,</span>
-<span class="c1"># and an empty ARCH means the architecture of this machine:</span>
+<p><strong>2. From a flatpak runtime.</strong>
+For more precise platform infos, it is better to read them straight from the platform that you are targeting.
+This is done using the <a class="reference internal" href="#req2flatpak.PlatformFactory.from_flatpak_runtime" title="req2flatpak.PlatformFactory.from_flatpak_runtime"><code class="xref py py-meth docutils literal notranslate"><span class="pre">PlatformFactory.from_flatpak_runtime()</span></code></a> method.</p>
+<p>The installatation prerequisites are:</p>
+<ul class="simple">
+<li><p>The flatpak runtime platform must be installed on your machine (because req2flatpak will run a small probe inside the runtime platform)</p></li>
+<li><p>If you want to read info from another architecture, you will need to have quemu installed.</p></li>
+</ul>
+<p>For example:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Read platform info from a flatpak runtime,</span>
+<span class="c1"># including what packages come pre-installed with the runtime:</span>
 <span class="n">platform</span> <span class="o">=</span> <span class="n">PlatformFactory</span><span class="o">.</span><span class="n">from_flatpak_runtime</span><span class="p">(</span>
     <span class="s2">"org.gnome.Platform//51"</span><span class="p">,</span> <span class="n">installation</span><span class="o">=</span><span class="s2">"user"</span>
 <span class="p">)</span>
 
+<span class="c1"># Skip requirements that the runtime already satisfies:</span>
+<span class="n">requirements</span> <span class="o">=</span> <span class="n">RequirementsParser</span><span class="o">.</span><span class="n">parse_file</span><span class="p">(</span><span class="s2">"requirements.txt"</span><span class="p">)</span>
+<span class="n">requirements</span> <span class="o">=</span> <span class="n">RequirementsFilter</span><span class="o">.</span><span class="n">omit_installed</span><span class="p">(</span><span class="n">requirements</span><span class="p">,</span> <span class="n">platform</span><span class="p">)</span>
+
+<span class="c1"># Now proceed as usual to create the flatpak build module:</span>
+<span class="n">releases</span> <span class="o">=</span> <span class="n">PypiClient</span><span class="o">.</span><span class="n">get_releases</span><span class="p">(</span><span class="n">requirements</span><span class="p">)</span>
+<span class="n">downloads</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="n">DownloadChooser</span><span class="o">.</span><span class="n">wheel_or_sdist</span><span class="p">(</span><span class="n">release</span><span class="p">,</span> <span class="n">platform</span><span class="p">)</span> <span class="k">for</span> <span class="n">release</span> <span class="ow">in</span> <span class="n">releases</span>
+<span class="p">}</span>
+<span class="n">build_module</span> <span class="o">=</span> <span class="n">FlatpakGenerator</span><span class="o">.</span><span class="n">build_module</span><span class="p">(</span><span class="n">requirements</span><span class="p">,</span> <span class="n">downloads</span><span class="p">)</span>
 </pre></div>
 </div>
-<p><strong>From a platform info file.</strong>
-A platform that was read from a runtime can be saved to a platform info file
-(<code class="docutils literal notranslate"><span class="pre">req2flatpak</span> <span class="pre">--platform-info</span> <span class="pre">REF</span></code>, see <a class="reference internal" href="cli.html"><span class="doc">Commandline Interface (CLI)</span></a>),
-which you can check into your repository.
-Then your build does not need the runtime to be installed:</p>
+<p><strong>3. From a platform info file.</strong>
+A platform that was previously read from a flatpak runtime platform
+and that was then saved to a file can be read and reused.
+For example:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Run "req2flatpak --platform-info" on the target system and save the output to a file.</span>
 <span class="c1"># Then create a platform object from the data in this file:</span>
 <span class="n">platform</span> <span class="o">=</span> <span class="n">PlatformFactory</span><span class="o">.</span><span class="n">from_file</span><span class="p">(</span><span class="s2">"platform-info.json"</span><span class="p">)</span>
 </pre></div>
 </div>
-<p>For reproducible and exact results, read the platform from the runtime once,
+<p>Recommendation:
+For reproducible and exact build results, read the platform from the runtime once,
 save it to a platform info file, and use this file as target platform.
 Use a platform string if you only want to try something out quickly.</p>
-<p>Documentation of all methods provided by the <code class="docutils literal notranslate"><span class="pre">PlatformFactory</span></code> class:</p>
+<p>Documentation of all the methods provided by the <code class="docutils literal notranslate"><span class="pre">PlatformFactory</span></code> class:</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="req2flatpak.PlatformFactory">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">req2flatpak.</span></span><span class="sig-name descname"><span class="pre">PlatformFactory</span></span><a class="headerlink" href="#req2flatpak.PlatformFactory" title="Link to this definition"></a></dt>
@@ -324,13 +533,10 @@ Use a platform string if you only want to try something out quickly.</p>
 <dt class="sig sig-object py" id="req2flatpak.PlatformFactory.from_current_interpreter">
 <span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">from_current_interpreter</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#req2flatpak.Platform" title="req2flatpak.Platform"><span class="pre">Platform</span></a></span></span><a class="headerlink" href="#req2flatpak.PlatformFactory.from_current_interpreter" title="Link to this definition"></a></dt>
 <dd><p>Return a platform object that describes the current interpreter and system.</p>
-<p>This method requires the <code class="docutils literal notranslate"><span class="pre">packaging</span></code> package to be installed
-because functionality from this package is used to generate the list of
-tags that are supported by the current platform.</p>
-<p>The platform object returned by this method obviously depends on the
-specific python interpreter and system architecture used to run the
-req2flatpak script. The reason why is that this method reads platform
-properties from the current interpreter and system.</p>
+<p>The same probe is used as in <a class="reference internal" href="#req2flatpak.PlatformFactory.from_flatpak_runtime" title="req2flatpak.PlatformFactory.from_flatpak_runtime"><code class="xref py py-meth docutils literal notranslate"><span class="pre">from_flatpak_runtime()</span></code></a>, but it is
+run directly in the current interpreter. The platform object returned
+by this method obviously depends on the specific python interpreter and
+system used to run the req2flatpak script. The field <code class="docutils literal notranslate"><span class="pre">runtime</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
 </dd></dl>
 
 <dl class="py method">
@@ -358,8 +564,9 @@ Such a file is created by <code class="docutils literal notranslate"><span class
 the runtime, using <code class="docutils literal notranslate"><span class="pre">flatpak</span> <span class="pre">run</span></code>. It reads the python version, the
 glibc version, the architecture, the python packages that the runtime
 provides, and the supported wheel tags.
-If the runtime offers no way to list the wheel tags, they are derived
-from the glibc version, and a warning is logged.</p>
+If the runtime offers no way to list the wheel tags, a warning is
+logged and the platform has no tags. In this case,
+<a class="reference internal" href="#req2flatpak.PlatformFactory.guess_tags" title="req2flatpak.PlatformFactory.guess_tags"><code class="xref py py-meth docutils literal notranslate"><span class="pre">guess_tags()</span></code></a> can be used to guess them.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -413,6 +620,24 @@ Acceptable values are the same as in
 </dl>
 </dd></dl>
 
+<dl class="py method">
+<dt class="sig sig-object py" id="req2flatpak.PlatformFactory.guess_tags">
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">guess_tags</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">platform</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#req2flatpak.Platform" title="req2flatpak.Platform"><span class="pre">Platform</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#req2flatpak.Platform" title="req2flatpak.Platform"><span class="pre">Platform</span></a></span></span><a class="headerlink" href="#req2flatpak.PlatformFactory.guess_tags" title="Link to this definition"></a></dt>
+<dd><p>Add guessed wheel tags to the platform, if it has no tags.</p>
+<p>If the platform has tags already, it is returned unchanged.
+Otherwise, a new platform is returned whose tags are guessed from the
+python version, the architecture and the glibc version, in the same way
+as in <a class="reference internal" href="#req2flatpak.PlatformFactory.from_python_version_and_arch" title="req2flatpak.PlatformFactory.from_python_version_and_arch"><code class="xref py py-meth docutils literal notranslate"><span class="pre">from_python_version_and_arch()</span></code></a>.
+If the glibc version is unknown, the default of <code class="docutils literal notranslate"><span class="pre">manylinux_max</span></code> is used.
+No guarantees are made about how closely the guessed tags match a real system.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>ValueError</strong> – if the architecture is not supported, or if the
+glibc version is too old.</p>
+</dd>
+</dl>
+</dd></dl>
+
 </dd></dl>
 
 <dl class="py exception">
@@ -421,141 +646,6 @@ Acceptable values are the same as in
 <dd><p>Reading the platform from a flatpak runtime failed.</p>
 </dd></dl>
 
-</section>
-</section>
-<section id="specifying-package-requirements">
-<span id="api-requirements"></span><h2>Specifying Package Requirements<a class="headerlink" href="#specifying-package-requirements" title="Link to this heading"></a></h2>
-<p>A requirement describes the name and exact version of a python package that shall be installed.</p>
-<p>To provide some context, there are many options for how you may want to manage requirements in your projects.
-You will most likely want to use additional tools such as poetry or pip-compile in addition to req2flatpak.
-The reason for this is that req2flatpak, by design, does not resolve or freeze dependencies.
-In other words, req2flatpak does not resolve or freeze abstract requirement specifications (such as, e.g., <code class="docutils literal notranslate"><span class="pre">packaging</span> <span class="pre">&gt;=</span> <span class="pre">24.1</span></code>) to specific version numbers (such as, e.g., <code class="docutils literal notranslate"><span class="pre">packaging==24.2</span></code>).
-Instead, you need to provide specific (“frozen”) version numbers to req2flatpak.
-You can use tools such
-<a class="reference external" href="https://pypi.org/project/pip-tools/">pip-compile</a> or
-<a class="reference external" href="https://pypi.org/project/poetry-plugin-export/">poetry export</a>
-(or <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">pip</span> <span class="pre">compile</span></code>)
-to resolve and freeze dependencies and to export them into a requirements.txt file.
-Resolve the versions for the python version of the flatpak runtime, not for your development machine,
-for example with the option <code class="docutils literal notranslate"><span class="pre">--python-version</span></code> of <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">pip</span> <span class="pre">compile</span></code>.
-This is where req2flatpak comes into play.
-It can read your requirements.txt file and convert it into a flatpak-builder build module.</p>
-<section id="requirements">
-<h3>Requirements<a class="headerlink" href="#requirements" title="Link to this heading"></a></h3>
-<p>Package requirements are represented in req2flatpak as a dataclass, as follows:</p>
-<dl class="py class">
-<dt class="sig sig-object py" id="req2flatpak.Requirement">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">req2flatpak.</span></span><span class="sig-name descname"><span class="pre">Requirement</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">package</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">version</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#req2flatpak.Requirement" title="Link to this definition"></a></dt>
-<dd><p>Represents a python package requirement.</p>
-<dl class="py attribute">
-<dt class="sig sig-object py" id="req2flatpak.Requirement.package">
-<span class="sig-name descname"><span class="pre">package</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#req2flatpak.Requirement.package" title="Link to this definition"></a></dt>
-<dd><p>A python package name.</p>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="req2flatpak.Requirement.version">
-<span class="sig-name descname"><span class="pre">version</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#req2flatpak.Requirement.version" title="Link to this definition"></a></dt>
-<dd><p>The exact version of the package.</p>
-</dd></dl>
-
-</dd></dl>
-
-</section>
-<section id="requirementsparser">
-<h3>RequirementsParser<a class="headerlink" href="#requirementsparser" title="Link to this heading"></a></h3>
-<p>There are many options for how to create a requirement object in your code.
-One option is to use methods from req2flatpak’s <code class="docutils literal notranslate"><span class="pre">RequirementsParser</span></code> class,
-as in the following example:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">requirements</span> <span class="o">=</span> <span class="n">RequirementsParser</span><span class="o">.</span><span class="n">parse_file</span><span class="p">(</span><span class="s2">"requirements.txt"</span><span class="p">)</span>
-</pre></div>
-</div>
-<p>Documentation of all methods provided by the <code class="docutils literal notranslate"><span class="pre">RequirementsParser</span></code> class:</p>
-<dl class="py class">
-<dt class="sig sig-object py" id="req2flatpak.RequirementsParser">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">req2flatpak.</span></span><span class="sig-name descname"><span class="pre">RequirementsParser</span></span><a class="headerlink" href="#req2flatpak.RequirementsParser" title="Link to this definition"></a></dt>
-<dd><p>Parses requirements.txt files in a very simple way.</p>
-<p>This methods expects all versions to be pinned, and it does not
-resolve dependencies.</p>
-<dl class="py method">
-<dt class="sig sig-object py" id="req2flatpak.RequirementsParser.parse_file">
-<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">parse_file</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">file</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#req2flatpak.Requirement" title="req2flatpak.Requirement"><span class="pre">Requirement</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#req2flatpak.RequirementsParser.parse_file" title="Link to this definition"></a></dt>
-<dd><p>Parse a requirements.txt file into a list of Requirement objects.</p>
-</dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py" id="req2flatpak.RequirementsParser.parse_string">
-<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">parse_string</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">requirements_txt</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#req2flatpak.Requirement" title="req2flatpak.Requirement"><span class="pre">Requirement</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#req2flatpak.RequirementsParser.parse_string" title="Link to this definition"></a></dt>
-<dd><p>Parse requirements.txt string content into a list of Requirement objects.</p>
-</dd></dl>
-
-</dd></dl>
-
-<p>It is important to note that req2flatpak’s <code class="docutils literal notranslate"><span class="pre">RequirementsParser</span></code> expects all package versions to be fully specified.
-For example, it will not accept a package version specification such as <code class="docutils literal notranslate"><span class="pre">requests</span> <span class="pre">&gt;=</span> <span class="pre">2.0</span></code>.
-Instead, it expects all versions to be pinned using the <code class="docutils literal notranslate"><span class="pre">==</span></code> operator, such as, e.g., <code class="docutils literal notranslate"><span class="pre">requests</span> <span class="pre">==</span> <span class="pre">2.0</span></code>.
-Otherwise, it raises an error.</p>
-</section>
-<section id="skipping-packages">
-<span id="api-skip-packages"></span><h3>Skipping packages<a class="headerlink" href="#skipping-packages" title="Link to this heading"></a></h3>
-<p>There are several reasons why you may not want req2flatpak to install a package.
-For example, the flatpak runtime or the base app already provides it,
-you install it in another way, or you do not need it in your flatpak.
-(Check the runtime that your app runs on, not the SDK that it is built in, because the SDK contains more packages.)</p>
-<p>req2flatpak installs exactly the packages that are in your list of requirements.
-To skip packages, filter the list before querying PyPI.
-The filter can use any criterion, and you can also add requirements, for example build dependencies:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">platforms</span> <span class="o">=</span> <span class="p">[</span><span class="n">PlatformFactory</span><span class="o">.</span><span class="n">from_string</span><span class="p">(</span><span class="s2">"cp314-x86_64"</span><span class="p">)]</span>
-<span class="n">requirements</span> <span class="o">=</span> <span class="n">RequirementsParser</span><span class="o">.</span><span class="n">parse_file</span><span class="p">(</span><span class="s2">"requirements.txt"</span><span class="p">)</span>
-
-<span class="c1"># Remove the packages that this build module shall not install,</span>
-<span class="c1"># for example because the runtime provides them already.</span>
-<span class="c1"># Do this before querying PyPI, so that nothing is downloaded or installed for them.</span>
-<span class="c1"># (canonicalize_name makes "Jinja2", "jinja2" and "JINJA2" the same name.)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">packaging.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">canonicalize_name</span>
-
-<span class="n">skipped_packages</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"jinja2"</span><span class="p">,</span> <span class="s2">"markupsafe"</span><span class="p">}</span>
-<span class="n">requirements</span> <span class="o">=</span> <span class="p">[</span>
-    <span class="n">r</span>
-    <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">requirements</span>
-    <span class="k">if</span> <span class="n">canonicalize_name</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">package</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">skipped_packages</span>
-<span class="p">]</span>
-
-<span class="n">releases</span> <span class="o">=</span> <span class="n">PypiClient</span><span class="o">.</span><span class="n">get_releases</span><span class="p">(</span><span class="n">requirements</span><span class="p">)</span>
-<span class="n">downloads</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="n">DownloadChooser</span><span class="o">.</span><span class="n">wheel_or_sdist</span><span class="p">(</span><span class="n">release</span><span class="p">,</span> <span class="n">platform</span><span class="p">)</span>
-    <span class="k">for</span> <span class="n">release</span> <span class="ow">in</span> <span class="n">releases</span>
-    <span class="k">for</span> <span class="n">platform</span> <span class="ow">in</span> <span class="n">platforms</span>
-<span class="p">}</span>
-<span class="n">build_module</span> <span class="o">=</span> <span class="n">FlatpakGenerator</span><span class="o">.</span><span class="n">build_module</span><span class="p">(</span><span class="n">requirements</span><span class="p">,</span> <span class="n">downloads</span><span class="p">)</span>
-</pre></div>
-</div>
-<p>A fully pinned <code class="docutils literal notranslate"><span class="pre">requirements.txt</span></code> also lists the dependencies of your packages.
-If you skip a package, then check whether you also want to skip its dependencies.</p>
-<p>If the packages are skipped because the runtime provides them,
-read the platform from the runtime, see <a class="reference internal" href="#api-choose-target-platform"><span class="std std-ref">choosing the target platform</span></a>.
-This platform knows the python packages that the runtime provides.
-<code class="docutils literal notranslate"><span class="pre">platform.without_installed(requirements)</span></code> leaves out the requirements
-that the runtime provides in exactly the same version.
-Requirements with another version, and packages that the runtime does not provide, are kept:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># The runtime must be installed. Its ref has the form NAME/ARCH/BRANCH,</span>
-<span class="c1"># and an empty ARCH means the architecture of this machine:</span>
-<span class="n">platform</span> <span class="o">=</span> <span class="n">PlatformFactory</span><span class="o">.</span><span class="n">from_flatpak_runtime</span><span class="p">(</span>
-    <span class="s2">"org.gnome.Platform//51"</span><span class="p">,</span> <span class="n">installation</span><span class="o">=</span><span class="s2">"user"</span>
-<span class="p">)</span>
-
-<span class="c1"># The platform knows the python packages that the runtime provides.</span>
-<span class="c1"># Leave out the requirements that the runtime already satisfies:</span>
-<span class="n">requirements</span> <span class="o">=</span> <span class="n">RequirementsParser</span><span class="o">.</span><span class="n">parse_file</span><span class="p">(</span><span class="s2">"requirements.txt"</span><span class="p">)</span>
-<span class="n">requirements</span> <span class="o">=</span> <span class="n">platform</span><span class="o">.</span><span class="n">without_installed</span><span class="p">(</span><span class="n">requirements</span><span class="p">)</span>
-
-<span class="n">releases</span> <span class="o">=</span> <span class="n">PypiClient</span><span class="o">.</span><span class="n">get_releases</span><span class="p">(</span><span class="n">requirements</span><span class="p">)</span>
-<span class="n">downloads</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="n">DownloadChooser</span><span class="o">.</span><span class="n">wheel_or_sdist</span><span class="p">(</span><span class="n">release</span><span class="p">,</span> <span class="n">platform</span><span class="p">)</span> <span class="k">for</span> <span class="n">release</span> <span class="ow">in</span> <span class="n">releases</span>
-<span class="p">}</span>
-<span class="n">build_module</span> <span class="o">=</span> <span class="n">FlatpakGenerator</span><span class="o">.</span><span class="n">build_module</span><span class="p">(</span><span class="n">requirements</span><span class="p">,</span> <span class="n">downloads</span><span class="p">)</span>
-</pre></div>
-</div>
 </section>
 </section>
 <section id="querying-package-indices-for-available-releases">
@@ -761,6 +851,12 @@ that are compatible with a given target platform.</p>
 <dd><p>Yield suitable downloads for a specific platform.</p>
 <p>The order of downloads matches the order of platform tags, i.e.,
 preferred downloads are returned first.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>ValueError</strong> – if the platform has no tags, see
+<a class="reference internal" href="#req2flatpak.PlatformFactory.guess_tags" title="req2flatpak.PlatformFactory.guess_tags"><code class="xref py py-meth docutils literal notranslate"><span class="pre">PlatformFactory.guess_tags()</span></code></a>.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py method">
@@ -913,77 +1009,13 @@ The <code class="docutils literal notranslate"><span class="pre">indent</span></
 
 </section>
 </section>
-<section id="customization-options">
-<span id="customization"></span><h2>Customization Options<a class="headerlink" href="#customization-options" title="Link to this heading"></a></h2>
-<p>Using req2flatpak’s Python API gives many options for customization.
-You have all the freedom in the world to modify each step as you see fit.</p>
-<p>For example:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># define your target platforms</span>
-<span class="n">platforms</span> <span class="o">=</span> <span class="p">[</span><span class="n">PlatformFactory</span><span class="o">.</span><span class="n">from_string</span><span class="p">(</span><span class="s2">"cp314-x86_64"</span><span class="p">)]</span>
-
-<span class="c1"># Optionally pre-process or otherwise tweak your requirements</span>
-<span class="c1"># before feeding them into req2flatpak,</span>
-<span class="c1"># e.g., using pip-compile.</span>
-
-<span class="c1"># Read (or otherwise create) your requirements list:</span>
-<span class="n">requirements</span> <span class="o">=</span> <span class="n">RequirementsParser</span><span class="o">.</span><span class="n">parse_file</span><span class="p">(</span><span class="s2">"requirements.txt"</span><span class="p">)</span>
-
-<span class="c1"># Optionally tweak the requirements list that was parsed by req2flatpak.</span>
-<span class="c1"># For example, you may wish to remove package "example" because it comes pre-installed:</span>
-<span class="n">requirements</span> <span class="o">=</span> <span class="p">{</span><span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">requirements</span> <span class="k">if</span> <span class="n">r</span><span class="o">.</span><span class="n">package</span> <span class="o">!=</span> <span class="s2">"example"</span><span class="p">}</span>
-
-<span class="c1"># Optionally query other package indices by implementing a class similar to PyPiClient:</span>
-<span class="k">class</span><span class="w"> </span><span class="nc">MyClient</span><span class="p">(</span><span class="n">PypiClient</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Custom client for querying another package index instead of PyPi."""</span>
-
-<span class="n">releases</span> <span class="o">=</span> <span class="n">MyClient</span><span class="o">.</span><span class="n">get_releases</span><span class="p">(</span><span class="n">requirements</span><span class="p">)</span>
-
-<span class="c1"># Choose downloads with one of the ``DownloadChooser`` methods.</span>
-<span class="c1"># (Use ``sdist_or_wheel`` instead if you prefer source packages over wheels.)</span>
-<span class="n">downloads</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="n">DownloadChooser</span><span class="o">.</span><span class="n">wheel_or_sdist</span><span class="p">(</span><span class="n">release</span><span class="p">,</span> <span class="n">platform</span><span class="p">)</span>
-    <span class="k">for</span> <span class="n">release</span> <span class="ow">in</span> <span class="n">releases</span>
-    <span class="k">for</span> <span class="n">platform</span> <span class="ow">in</span> <span class="n">platforms</span>
-<span class="p">}</span>
-
-<span class="c1"># Optionally tweak the downloads list.</span>
-
-<span class="c1"># Optionally modify the commandline options that will be passed to pip-install</span>
-<span class="c1"># by defining a custom pip_install template. E.g., to ignore preinstalled packages:</span>
-<span class="n">custom_template</span> <span class="o">=</span> <span class="n">FlatpakGenerator</span><span class="o">.</span><span class="n">default_pip_install_template</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span>
-    <span class="s2">"pip3 install"</span><span class="p">,</span> <span class="s2">"pip3 install --ignore-installed"</span>
-<span class="p">)</span>
-
-<span class="c1"># Generate the flatpak build module:</span>
-<span class="n">build_module</span> <span class="o">=</span> <span class="n">FlatpakGenerator</span><span class="o">.</span><span class="n">build_module</span><span class="p">(</span>
-    <span class="n">requirements</span><span class="p">,</span> <span class="n">downloads</span><span class="p">,</span> <span class="n">pip_install_template</span><span class="o">=</span><span class="n">custom_template</span>
-<span class="p">)</span>
-
-<span class="c1"># Optionally, tweak the build module that was generated by req2flatpak.</span>
-<span class="c1"># For example, to provide a meaningful name for your build module:</span>
-<span class="n">build_module</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"my-custom-name"</span>
-
-<span class="c1"># Convert to JSON or YAML as you wish:</span>
-<span class="n">json_str</span> <span class="o">=</span> <span class="n">FlatpakGenerator</span><span class="o">.</span><span class="n">build_module_as_str</span><span class="p">(</span>
-    <span class="n">requirements</span><span class="p">,</span> <span class="n">downloads</span><span class="p">,</span> <span class="n">pip_install_template</span><span class="o">=</span><span class="n">custom_template</span>
-<span class="p">)</span>
-<span class="n">yaml_str</span> <span class="o">=</span> <span class="n">FlatpakGenerator</span><span class="o">.</span><span class="n">build_module_as_yaml_str</span><span class="p">(</span>
-    <span class="n">requirements</span><span class="p">,</span> <span class="n">downloads</span><span class="p">,</span> <span class="n">pip_install_template</span><span class="o">=</span><span class="n">custom_template</span>
-<span class="p">)</span>
-</pre></div>
-</div>
-<p>More examples of how to customize req2flatpak are in the sections above,
-for example how to prefer source packages over wheels (<a class="reference internal" href="#api-source-packages"><span class="std std-ref">source packages</span></a>),
-how to skip packages (<a class="reference internal" href="#api-skip-packages"><span class="std std-ref">skipping packages</span></a>),
-and how to pass additional options to the <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span></code> command (<a class="reference internal" href="#api-pip-options"><span class="std std-ref">pip options</span></a>).</p>
-</section>
 </section>
 
 
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="installation.html" class="btn btn-neutral float-left" title="Installation" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="requirements.html" class="btn btn-neutral float-left" title="Specifying Requirements" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
         <a href="cli.html" class="btn btn-neutral float-right" title="Commandline Interface (CLI)" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 

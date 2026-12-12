@@ -46,6 +46,7 @@
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="introduction.html">Introduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="requirements.html">Specifying Requirements</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api.html">Python API</a></li>
 <li class="toctree-l1"><a class="reference internal" href="cli.html">Commandline Interface (CLI)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="faq.html">Frequently Asked Questions</a></li>
@@ -57,7 +58,12 @@
 <li class="toctree-l2"><a class="reference internal" href="#running-a-development-version">Running a Development Version</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#understanding-the-architecture-and-design-goals">Understanding the Architecture and Design Goals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#modifying-and-contributing-code">Modifying and Contributing Code</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#running-tests">Running Tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#running-tests">Running Tests</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#tests.markers.requires_pypi"><code class="docutils literal notranslate"><span class="pre">requires_pypi</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#tests.markers.requires_yaml"><code class="docutils literal notranslate"><span class="pre">requires_yaml</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#tests.markers.requires_flatpak_runtime"><code class="docutils literal notranslate"><span class="pre">requires_flatpak_runtime()</span></code></a></li>
+</ul>
+</li>
 <li class="toctree-l2"><a class="reference internal" href="#recording-reference-data">Recording Reference Data</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#ensuring-code-quality">Ensuring Code quality</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#updating-dependencies">Updating Dependencies</a><ul>
@@ -147,9 +153,47 @@ This will initialize pre-commit in your local development repository.</p>
 <p>Have a look at the commands available in req2flatpak’s <code class="docutils literal notranslate"><span class="pre">Makefile</span></code>.
 These commands show how to run a local req2flatpak development version,
 as well as various other development-related tasks.</p>
-<div class="highlight-Makefile notranslate"><div class="highlight"><pre><span></span><span class="nf">.PHONY</span><span class="o">:</span><span class="w"> </span><span class="n">run</span>
+<div class="highlight-Makefile notranslate"><div class="highlight"><pre><span></span><span class="c"># Makefile for req2flatpak</span>
+
+<span class="c"># This makefile provides entry points for linting, testing, etc.</span>
+<span class="c"># req2flatpak is easy to build since it is a plain python package,</span>
+<span class="c"># see `req2flatpak/docs/source/development.rst` for more information.</span>
+
+
+<span class="c"># The target names in this makefile are as expected by GNOME Builder,</span>
+<span class="c"># see `gnome-builder/src/plugins/make/`</span>
+<span class="c"># - the default target `make [-jN]` is called for building</span>
+<span class="c"># - make clean</span>
+<span class="c"># - make install</span>
+<span class="c"># - make run</span>
+
+
+<span class="nv">.DEFAULT_GOAL</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span>build
+
+<span class="c"># prevent parallel execution</span>
+<span class="c"># note, this is needed because tools like GNOME Builder may pass -jN to make,</span>
+<span class="c"># but lint, test and docs should not overlap, especially because lint may</span>
+<span class="c"># edit and reformat files.</span>
+<span class="nf">.NOTPARALLEL</span><span class="o">:</span>
+
+<span class="nf">.PHONY</span><span class="o">:</span><span class="w"> </span><span class="n">build</span>
+<span class="nf">build</span><span class="o">:</span><span class="w"> </span><span class="n">lint</span> <span class="n">test</span> <span class="n">docs</span>
+
+<span class="nf">.PHONY</span><span class="o">:</span><span class="w"> </span><span class="n">all</span>
+<span class="nf">all</span><span class="o">:</span><span class="w"> </span><span class="n">build</span>
+
+<span class="nf">.PHONY</span><span class="o">:</span><span class="w"> </span><span class="n">install</span>
+<span class="nf">install</span><span class="o">:</span>
+<span class="w">	</span>poetry<span class="w"> </span>install
+
+<span class="nf">.PHONY</span><span class="o">:</span><span class="w"> </span><span class="n">clean</span>
+<span class="nf">clean</span><span class="o">:</span>
+<span class="w">	</span>rm<span class="w"> </span>-rf<span class="w"> </span>docs/build
+
+<span class="nv">ARGS</span><span class="w"> </span><span class="o">?=</span>
+<span class="nf">.PHONY</span><span class="o">:</span><span class="w"> </span><span class="n">run</span>
 <span class="nf">run</span><span class="o">:</span>
-<span class="w">	</span>poetry<span class="w"> </span>run<span class="w"> </span>req2flatpak
+<span class="w">	</span>poetry<span class="w"> </span>run<span class="w"> </span>req2flatpak<span class="w"> </span><span class="k">$(</span>ARGS<span class="k">)</span>
 
 <span class="nf">.PHONY</span><span class="o">:</span><span class="w"> </span><span class="n">lint</span>
 <span class="nf">lint</span><span class="o">:</span>
@@ -157,12 +201,11 @@ as well as various other development-related tasks.</p>
 
 <span class="nf">.PHONY</span><span class="o">:</span><span class="w"> </span><span class="n">test</span>
 <span class="nf">test</span><span class="o">:</span>
-<span class="w">	</span>poetry<span class="w"> </span>run<span class="w"> </span>python3<span class="w"> </span>-m<span class="w"> </span>unittest<span class="w"> </span>-v
+<span class="w">	</span>poetry<span class="w"> </span>run<span class="w"> </span>python3<span class="w"> </span>-m<span class="w"> </span>unittest
 
-<span class="c"># Like "test", but without tests_flatpak/, which needs flatpak and an installed GNOME runtime.</span>
-<span class="nf">.PHONY</span><span class="o">:</span><span class="w"> </span><span class="n">test</span>-<span class="n">no</span>-<span class="n">flatpak</span>
-<span class="nf">test-no-flatpak</span><span class="o">:</span>
-<span class="w">	</span>poetry<span class="w"> </span>run<span class="w"> </span>python3<span class="w"> </span>-m<span class="w"> </span>unittest<span class="w"> </span>discover<span class="w"> </span>-v<span class="w"> </span>-s<span class="w"> </span>tests<span class="w"> </span>-t<span class="w"> </span>.
+<span class="nf">.PHONY</span><span class="o">:</span><span class="w"> </span><span class="n">test</span>-<span class="n">offline</span>
+<span class="nf">test-offline</span><span class="o">:</span>
+<span class="w">	</span><span class="nv">REQ2FLATPAK_TEST_OFFLINE</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>poetry<span class="w"> </span>run<span class="w"> </span>python3<span class="w"> </span>-m<span class="w"> </span>unittest<span class="w"> </span>-v
 
 <span class="nf">.PHONY</span><span class="o">:</span><span class="w"> </span><span class="n">docs</span>
 <span class="nf">docs</span><span class="o">:</span>
@@ -202,12 +245,57 @@ You are very welcome to contribute improvements back to the original req2flatpak
 </section>
 <section id="running-tests">
 <h2>Running Tests<a class="headerlink" href="#running-tests" title="Link to this heading"></a></h2>
-<p>Use the <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">test</span></code> command to run automated tests.
-Most tests run without flatpak installed.
-Only the tests in the directory <code class="docutils literal notranslate"><span class="pre">tests_flatpak</span></code> need flatpak and the GNOME 51 runtime;
-they are skipped if these are missing.
-Use <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">test-no-flatpak</span></code> to run all other tests, without these.
-CI runs <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">test-no-flatpak</span></code>.</p>
+<p>Use the <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">test</span></code> command to run all automated tests.</p>
+<p>Alternatively, use <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">test-offline</span></code> to skip the tests that need PyPI without even trying to reach it.
+It sets the environment variable <code class="docutils literal notranslate"><span class="pre">REQ2FLATPAK_TEST_OFFLINE</span></code>, which you can also set yourself.
+The continuous integration (CI) also runs <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">test-offline</span></code>.</p>
+<p>Caveat:
+Some tests are skipped depending on your system configuration.
+You can run the tests with a <code class="docutils literal notranslate"><span class="pre">-v</span></code> flag to see which tests were run and which were skipped.</p>
+<p>Why are some tests skipped?
+This is because some tests require external resources
+such as the live PyPI service,
+a flatpak installation with a runtime platform installed,
+qemu if that runtime platform uses a different architecture from the host system.
+It makes sense to skip these tests on systems that don’t meet these requirements.</p>
+<p>How are the tests skipped?
+Test cases are annotated using decorators defined in <code class="docutils literal notranslate"><span class="pre">tests/markers.py</span></code>.
+They can be used on test methods and on test classes.
+The following decorators are available:</p>
+<dl class="py data">
+<dt class="sig sig-object py" id="tests.markers.requires_pypi">
+<span class="sig-prename descclassname"><span class="pre">tests.markers.</span></span><span class="sig-name descname"><span class="pre">requires_pypi</span></span><a class="headerlink" href="#tests.markers.requires_pypi" title="Link to this definition"></a></dt>
+<dd><p>Skip this test unless the live PyPI service is available.</p>
+<p>This method can be applied as decorator to test cases.
+It skips a test case execution if (at least) one of the following conditions is met:</p>
+<ol class="arabic simple">
+<li><p>if PyPi cannot be reached</p></li>
+<li><p>if tests are required to run offline,
+by setting the environment variable <code class="docutils literal notranslate"><span class="pre">REQ2FLATPAK_TEST_OFFLINE</span></code>
+to a true value (<code class="docutils literal notranslate"><span class="pre">1</span></code>, <code class="docutils literal notranslate"><span class="pre">true</span></code>, <code class="docutils literal notranslate"><span class="pre">yes</span></code>, <code class="docutils literal notranslate"><span class="pre">on</span></code>),</p></li>
+</ol>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="tests.markers.requires_yaml">
+<span class="sig-prename descclassname"><span class="pre">tests.markers.</span></span><span class="sig-name descname"><span class="pre">requires_yaml</span></span><a class="headerlink" href="#tests.markers.requires_yaml" title="Link to this definition"></a></dt>
+<dd><p>Skip this test unless the optional <code class="docutils literal notranslate"><span class="pre">yaml</span></code> module is installed.</p>
+<p>This method can be applied as decorator to test cases.
+It skips a test case execution if yaml (from the pyyaml package) could not be imported.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="tests.markers.requires_flatpak_runtime">
+<span class="sig-prename descclassname"><span class="pre">tests.markers.</span></span><span class="sig-name descname"><span class="pre">requires_flatpak_runtime</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ref</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">installation</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'user'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#tests.markers.requires_flatpak_runtime" title="Link to this definition"></a></dt>
+<dd><p>Skip this test unless flatpak is available and the runtime is installed.</p>
+<p>This method can be applied as decorator to test cases.
+It skips a test case execution if the following conditions are met:</p>
+<ol class="arabic simple">
+<li><p>If the flatpak binary is not found, AND:</p></li>
+<li><p>If the given flatpak runtime reference is not installed.</p></li>
+</ol>
+</dd></dl>
+
 </section>
 <section id="recording-reference-data">
 <h2>Recording Reference Data<a class="headerlink" href="#recording-reference-data" title="Link to this heading"></a></h2>
@@ -243,17 +331,9 @@ pipx<span class="w"> </span>install<span class="w"> </span>pre-commit
 pre-commit<span class="w"> </span>install<span class="w">  </span><span class="c1"># activates pre-commit in the current git repo</span>
 
 <span class="c1"># to prettify and lint all code</span>
-pre-commit<span class="w"> </span>run<span class="w"> </span>--all
-
-<span class="c1"># to prettify and lint only staged changes</span>
-pre-commit<span class="w"> </span>run
+make<span class="w"> </span>lint
 </pre></div>
 </div>
-<p>The hooks run ruff (linting and formatting, including rules for docstrings, import order,
-python syntax upgrades and security issues) and ty (type checking) on the python files,
-and prettier, rstcheck and Poetry checks on the other files.</p>
-<p>If this doesn’t work, you can skip specific checks by prepending <code class="docutils literal notranslate"><span class="pre">SKIP=&lt;hook-id&gt;</span></code> like so: <code class="docutils literal notranslate"><span class="pre">SKIP=poetry-lock</span> <span class="pre">git</span> <span class="pre">commit</span></code>. You can disable all hooks for a commit by using <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">commit</span> <span class="pre">-n</span></code> or disable pre-commit entirely for the repository with <code class="docutils literal notranslate"><span class="pre">pre-commit</span> <span class="pre">uninstall</span></code>.
-We welcome your contributions even if your workflow differs from what we recommend here.</p>
 </section>
 <section id="updating-dependencies">
 <h2>Updating Dependencies<a class="headerlink" href="#updating-dependencies" title="Link to this heading"></a></h2>
@@ -310,7 +390,8 @@ To remove a preview of a branch, delete its directory from <code class="docutils
 </section>
 <section id="publishing-a-release">
 <h2>Publishing a Release<a class="headerlink" href="#publishing-a-release" title="Link to this heading"></a></h2>
-<p>Use the following steps to publish a release of req2flatpak:</p>
+<p>A release is published by tagging a version number such as <code class="docutils literal notranslate"><span class="pre">v1.2.3</span></code> on the main branch.
+Use the following steps to publish a release of req2flatpak:</p>
 <ul class="simple">
 <li><p>Enter the version number to be released in <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code>, e.g., <code class="docutils literal notranslate"><span class="pre">version</span> <span class="pre">=</span> <span class="pre">&quot;1.2.3&quot;</span></code>. Commit and push this change to a branch and create a merge request.</p></li>
 <li><p>Describe the release in <code class="docutils literal notranslate"><span class="pre">docs/source/changelog.rst</span></code>. Commit and push the modified changelog in the same branch.</p></li>

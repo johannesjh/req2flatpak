@@ -53,6 +53,7 @@
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="requirements.html">Specifying Requirements</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api.html">Python API</a></li>
 <li class="toctree-l1"><a class="reference internal" href="cli.html">Commandline Interface (CLI)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="faq.html">Frequently Asked Questions</a></li>
@@ -106,8 +107,10 @@ using pip.</p>
 <h2>Getting Started<a class="headerlink" href="#getting-started" title="Link to this heading"></a></h2>
 <ol class="arabic">
 <li><p>Start from a <code class="docutils literal notranslate"><span class="pre">requirements.txt</span></code> file in which all requirements are resolved
-and pinned to exact versions (tools like pip-compile, uv or poetry can create it).</p></li>
-<li><p>Write a script like the following exemplary <cite>build_module.py</cite>:</p>
+and pinned to exact versions (tools like uv pip-compile can create it
+and req2flatpak’s documentation gives hints how to do that for building a flatpak’ed app).</p></li>
+<li><p>Write a script that calls req2flatpak,
+which you can name, for example, <cite>build_module.py</cite>:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># /// script</span>
 <span class="c1"># dependencies = ["req2flatpak"]</span>
 <span class="c1"># ///</span>
@@ -120,9 +123,7 @@ and pinned to exact versions (tools like pip-compile, uv or poetry can create it
 <span class="n">req2flatpak</span><span class="o">.</span><span class="n">FlatpakGenerator</span><span class="o">.</span><span class="n">write_build_module_as_json</span><span class="p">(</span><span class="s2">"python3-packages.json"</span><span class="p">,</span> <span class="n">requirements</span><span class="p">,</span> <span class="n">downloads</span><span class="p">)</span>
 </pre></div>
 </div>
-<p>Why write your own script? -
-Because in the long run, a script gives you much more flexibility than if you were just using the CLI.
-Now you can run your script with <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">run</span> <span class="pre">build_module.py</span></code>
+<p>Now you can run your script with <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">run</span> <span class="pre">build_module.py</span></code>
 to generate a flatpak build module <code class="docutils literal notranslate"><span class="pre">python3-packages.json</span></code> for your app.</p>
 </li>
 <li><p>Done, you can now include <code class="docutils literal notranslate"><span class="pre">python3-packages.json</span></code> as a module of your flatpak-builder app build manifest.</p></li>
@@ -131,7 +132,7 @@ to generate a flatpak build module <code class="docutils literal notranslate"><s
 </section>
 <section id="cli-or-python-api">
 <h2>CLI or Python API?<a class="headerlink" href="#cli-or-python-api" title="Link to this heading"></a></h2>
-<p>req2flatpak can be used in two ways.</p>
+<p>req2flatpak can be used in one of two ways.</p>
 <ul class="simple">
 <li><p>The python API is more flexible.
 It lets you modify the data and the behavior in each step, in a short script of your own.

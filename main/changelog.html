@@ -45,6 +45,7 @@
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="introduction.html">Introduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="requirements.html">Specifying Requirements</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api.html">Python API</a></li>
 <li class="toctree-l1"><a class="reference internal" href="cli.html">Commandline Interface (CLI)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="faq.html">Frequently Asked Questions</a></li>
@@ -95,18 +96,26 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">req2flatpak</span> <span class="pre">--platform-info</span> <span class="pre">REF</span></code> reads the python version, glibc version, architecture,
 wheel tags and installed python packages from a flatpak runtime, e.g., <code class="docutils literal notranslate"><span class="pre">org.gnome.Platform//51</span></code>.
 The options <code class="docutils literal notranslate"><span class="pre">--user</span></code>, <code class="docutils literal notranslate"><span class="pre">--system</span></code> and <code class="docutils literal notranslate"><span class="pre">--installation</span></code> choose the flatpak installation.
-The runtime can be for another architecture if the system can run it (qemu-user emulation).
+Req2flatpak can probe runtimes with varying architectures, provided the system can run them (using flatpak’s built-in qemu-user emulation).
 The python API provides <code class="docutils literal notranslate"><span class="pre">PlatformFactory.from_flatpak_runtime</span></code> (#99).</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">--target-platforms</span></code> accepts platform info files in addition to short strings like <code class="docutils literal notranslate"><span class="pre">314-x86_64</span></code>.
-The python API provides <code class="docutils literal notranslate"><span class="pre">PlatformFactory.from_file</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--platform-info</span></code> without <code class="docutils literal notranslate"><span class="pre">REF</span></code> and <code class="docutils literal notranslate"><span class="pre">--installed-packages</span></code> now uses the same probing logic as for probing flatpak runtimes.
+It consequently now contains additional information such as <code class="docutils literal notranslate"><span class="pre">arch</span></code>, <code class="docutils literal notranslate"><span class="pre">glibc_version</span></code> and <code class="docutils literal notranslate"><span class="pre">installed_packages</span></code>.</p></li>
+<li><p>Reading a platform no longer guesses wheel tags. If a runtime offers no way to list them, the platform has no tags and a warning is logged.
+<code class="docutils literal notranslate"><span class="pre">PlatformFactory.guess_tags</span></code> guesses the tags heuristically if a platform has none,
+and <code class="docutils literal notranslate"><span class="pre">DownloadChooser.downloads</span></code> raises a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> for platforms without tags.</p></li>
 <li><p>The platform info format has the new optional fields <code class="docutils literal notranslate"><span class="pre">arch</span></code>, <code class="docutils literal notranslate"><span class="pre">glibc_version</span></code>, <code class="docutils literal notranslate"><span class="pre">runtime</span></code> and <code class="docutils literal notranslate"><span class="pre">installed_packages</span></code>.
 Existing files keep working.</p></li>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">--target-platforms</span></code> CLI argument accepts platform info files in addition to short strings like <code class="docutils literal notranslate"><span class="pre">314-x86_64</span></code>.
+The python API provides <code class="docutils literal notranslate"><span class="pre">PlatformFactory.from_file</span></code>.</p></li>
 <li><p>The new methods <code class="docutils literal notranslate"><span class="pre">FlatpakGenerator.write_build_module_as_json</span></code> and <code class="docutils literal notranslate"><span class="pre">FlatpakGenerator.write_build_module_as_yaml</span></code>
 save a build module to a file or a stream. The commandline interface uses them.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">Platform.without_installed(requirements)</span></code> leaves out the requirements that are installed already in the same version.</p></li>
-<li><p>The page about the commandline interface now describes the whole workflow, from pinning requirements to including the build module in a manifest.</p></li>
-<li><p>The recipes page is dissolved: the commandline interface page (<code class="docutils literal notranslate"><span class="pre">cli</span></code>) and the python API page (<code class="docutils literal notranslate"><span class="pre">api</span></code>) each contain their own how-tos,
-and the new FAQ page answers common questions and links to them.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">RequirementsFilter.omit_installed(requirements,</span> <span class="pre">platform)</span></code> leaves out the requirements that are installed already in the same version.
+<code class="docutils literal notranslate"><span class="pre">RequirementsFilter.is_installed(requirement,</span> <span class="pre">platform)</span></code> checks a single requirement.
+The documentation makes it clear that users are still expected to pre-process a list of fully resolved, pinned requirements that fit the target platform prior to using req2flatpak.</p></li>
+<li><p>The documentation page about the commandline interface now describes the whole workflow, from pinning requirements to including the build module in a manifest.</p></li>
+<li><p>The documentation page with recipes is dissolved because it had too much redundant information.
+It contents now live in the the commandline interface page (<code class="docutils literal notranslate"><span class="pre">cli</span></code>) and the python API page (<code class="docutils literal notranslate"><span class="pre">api</span></code>).</p></li>
+<li><p>Additional documentation pages for FAQ and for specifying requirements have been added.</p></li>
 </ul>
 <p>Fixes:</p>
 <ul class="simple">
@@ -120,6 +129,7 @@ and the new FAQ page answers common questions and links to them.</p></li>
 <li><p>CI runs on ubuntu-26.04, the current Ubuntu LTS release.</p></li>
 <li><p>Tests that need flatpak (and qemu for aarch64) live in <code class="docutils literal notranslate"><span class="pre">tests_flatpak</span></code> and are skipped if these are not available.
 CI runs the other tests only, with the new <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">test-no-flatpak</span></code>.</p></li>
+<li><p>The makefile follows what GNOME Builder expects as usual target names.</p></li>
 </ul>
 </section>
 <section id="v0-4-0-2026-11-28">

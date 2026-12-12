@@ -19,7 +19,7 @@
     <script src="_static/js/theme.js"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="Python API" href="api.html" />
+    <link rel="next" title="Specifying Requirements" href="requirements.html" />
     <link rel="prev" title="Introduction" href="introduction.html" /> 
 </head>
 
@@ -46,11 +46,17 @@
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="introduction.html">Introduction</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Installation</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#installing-the-python-package">Installing the Python Package</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#running-without-installing">Running without Installing</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#installing-from-git">Installing from Git</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#write-your-own-script-that-calls-req2flatpak-s-python-api">Write your own Script that calls req2flatpak’s Python API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#run-req2flatpak-s-cli">Run req2flatpak’s CLI</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#other-installation-methods">Other installation methods</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#installing-the-python-package">Installing the Python Package</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#installing-from-git">Installing from Git</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#running-req2flatpak-from-local-source-code">Running req2flatpak from local Source Code</a></li>
 </ul>
 </li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="requirements.html">Specifying Requirements</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api.html">Python API</a></li>
 <li class="toctree-l1"><a class="reference internal" href="cli.html">Commandline Interface (CLI)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="faq.html">Frequently Asked Questions</a></li>
@@ -86,11 +92,67 @@
   <section id="installation">
 <h1>Installation<a class="headerlink" href="#installation" title="Link to this heading"></a></h1>
 <p>Installing req2flatpak is easy.
+It is a simple python package with very few dependencies.
 Multiple installation methods are available.</p>
+<section id="write-your-own-script-that-calls-req2flatpak-s-python-api">
+<span id="running-your-script-without-installation"></span><h2>Write your own Script that calls req2flatpak’s Python API<a class="headerlink" href="#write-your-own-script-that-calls-req2flatpak-s-python-api" title="Link to this heading"></a></h2>
+<p>Writing your own script that calls req2flatpak’s Python API is a great way to get started.
+One of the easiest options to do so is as in the following exemplary <code class="docutils literal notranslate"><span class="pre">build_module.py</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="ch">#!/usr/bin/env -S uv run --script</span>
+<span class="c1"># /// script</span>
+<span class="c1"># dependencies = ["req2flatpak"]</span>
+<span class="c1"># ///</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">req2flatpak</span>
+
+<span class="n">requirements</span> <span class="o">=</span> <span class="n">req2flatpak</span><span class="o">.</span><span class="n">RequirementsParser</span><span class="o">.</span><span class="n">parse_file</span><span class="p">(</span><span class="s2">"requirements.txt"</span><span class="p">)</span>
+<span class="n">platforms</span> <span class="o">=</span> <span class="p">[</span><span class="n">req2flatpak</span><span class="o">.</span><span class="n">PlatformFactory</span><span class="o">.</span><span class="n">from_string</span><span class="p">(</span><span class="s2">"cp314-x86_64"</span><span class="p">)]</span>
+<span class="n">releases</span> <span class="o">=</span> <span class="n">req2flatpak</span><span class="o">.</span><span class="n">PypiClient</span><span class="o">.</span><span class="n">get_releases</span><span class="p">(</span><span class="n">requirements</span><span class="p">)</span>
+<span class="n">downloads</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="n">req2flatpak</span><span class="o">.</span><span class="n">DownloadChooser</span><span class="o">.</span><span class="n">wheel_or_sdist</span><span class="p">(</span><span class="n">release</span><span class="p">,</span> <span class="n">platform</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">release</span> <span class="ow">in</span> <span class="n">releases</span>
+    <span class="k">for</span> <span class="n">platform</span> <span class="ow">in</span> <span class="n">platforms</span>
+<span class="p">}</span>
+<span class="n">req2flatpak</span><span class="o">.</span><span class="n">FlatpakGenerator</span><span class="o">.</span><span class="n">write_build_module_as_json</span><span class="p">(</span>
+    <span class="s2">"python3-packages.json"</span><span class="p">,</span> <span class="n">requirements</span><span class="p">,</span> <span class="n">downloads</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p>You can then execute your script as follows:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># call the script via uv:</span>
+uv<span class="w"> </span>run<span class="w"> </span>build_module.py
+
+<span class="c1"># or make the script executable...</span>
+chmod<span class="w"> </span>+x<span class="w"> </span>build_module.py
+
+<span class="c1"># ...to be able to call it directly:</span>
+./build_module.py
+</pre></div>
+</div>
+<p>The advantage of running the script using uv
+(instead of calling python directly)
+is that uv automatically installs the dependencies that your script needs.
+This means you don’t have to bother with any installation steps.</p>
+</section>
+<section id="run-req2flatpak-s-cli">
+<span id="running-without-installing"></span><h2>Run req2flatpak’s CLI<a class="headerlink" href="#run-req2flatpak-s-cli" title="Link to this heading"></a></h2>
+<p>Running req2flatpak using <code class="docutils literal notranslate"><span class="pre">uvx</span></code> or <code class="docutils literal notranslate"><span class="pre">pipx</span></code> is a great way to get started
+with using req2flatpak’s CLI.</p>
+<p>For example:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>uvx<span class="w"> </span>req2flatpak<span class="w"> </span>--help
+pipx<span class="w"> </span>run<span class="w"> </span>req2flatpak<span class="w"> </span>--help
+</pre></div>
+</div>
+<p>The benefit of running req2flatpak using uv or pipx is that these tools
+automatically install all the dependencies that req2flatpak needs.
+This means you don’t have to bother with any installation steps.</p>
+</section>
+<section id="other-installation-methods">
+<h2>Other installation methods<a class="headerlink" href="#other-installation-methods" title="Link to this heading"></a></h2>
+<p>Since req2flatpak is just a regular python package,
+many more options exist for how it can be installed.</p>
 <section id="installing-the-python-package">
-<h2>Installing the Python Package<a class="headerlink" href="#installing-the-python-package" title="Link to this heading"></a></h2>
-<p>You can install req2flatpak as a python package.
-This is the default and recommended installation method.</p>
+<h3>Installing the Python Package<a class="headerlink" href="#installing-the-python-package" title="Link to this heading"></a></h3>
+<p>You can install req2flatpak as you would any other python package.</p>
 <p>For example:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>req2flatpak
 req2flatpak<span class="w"> </span>--help
@@ -100,55 +162,8 @@ req2flatpak<span class="w"> </span>--help
 The second command will display req2flatpak’s help,
 allowing you to verify that req2flatpak was installed successfully.</p>
 </section>
-<section id="running-without-installing">
-<span id="id1"></span><h2>Running without Installing<a class="headerlink" href="#running-without-installing" title="Link to this heading"></a></h2>
-<p>You can also run req2flatpak without installing it first.
-Tools like <a class="reference external" href="https://docs.astral.sh/uv/">uv</a> and <a class="reference external" href="https://pipx.pypa.io/">pipx</a>
-download req2flatpak into a temporary environment and run it there.
-Use the same arguments as you would use for <code class="docutils literal notranslate"><span class="pre">req2flatpak</span></code>.</p>
-<p>For example:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>uvx<span class="w"> </span>req2flatpak<span class="w"> </span>--help
-pipx<span class="w"> </span>run<span class="w"> </span>req2flatpak<span class="w"> </span>--help
-</pre></div>
-</div>
-<p>If you use req2flatpak’s python API in a script,
-you can declare req2flatpak as a dependency in a header at the top of the script
-(see <a class="reference external" href="https://packaging.python.org/en/latest/specifications/inline-script-metadata/">inline script metadata</a>).
-When you run the script with <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">run</span></code>, uv installs the declared dependencies first
-and then runs the script, so you do not need to install req2flatpak yourself.
-For example, this script declares req2flatpak as a dependency, and it generates a build module:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># /// script</span>
-<span class="c1"># dependencies = ["req2flatpak"]</span>
-<span class="c1"># ///</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">req2flatpak</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-    <span class="n">DownloadChooser</span><span class="p">,</span>
-    <span class="n">FlatpakGenerator</span><span class="p">,</span>
-    <span class="n">PlatformFactory</span><span class="p">,</span>
-    <span class="n">PypiClient</span><span class="p">,</span>
-    <span class="n">RequirementsParser</span><span class="p">,</span>
-<span class="p">)</span>
-
-<span class="n">platforms</span> <span class="o">=</span> <span class="p">[</span><span class="n">PlatformFactory</span><span class="o">.</span><span class="n">from_string</span><span class="p">(</span><span class="s2">"cp314-x86_64"</span><span class="p">)]</span>
-<span class="n">requirements</span> <span class="o">=</span> <span class="n">RequirementsParser</span><span class="o">.</span><span class="n">parse_file</span><span class="p">(</span><span class="s2">"requirements.txt"</span><span class="p">)</span>
-<span class="n">releases</span> <span class="o">=</span> <span class="n">PypiClient</span><span class="o">.</span><span class="n">get_releases</span><span class="p">(</span><span class="n">requirements</span><span class="p">)</span>
-<span class="n">downloads</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="n">DownloadChooser</span><span class="o">.</span><span class="n">wheel_or_sdist</span><span class="p">(</span><span class="n">release</span><span class="p">,</span> <span class="n">platform</span><span class="p">)</span>
-    <span class="k">for</span> <span class="n">release</span> <span class="ow">in</span> <span class="n">releases</span>
-    <span class="k">for</span> <span class="n">platform</span> <span class="ow">in</span> <span class="n">platforms</span>
-<span class="p">}</span>
-<span class="n">FlatpakGenerator</span><span class="o">.</span><span class="n">write_build_module_as_json</span><span class="p">(</span>
-    <span class="s2">"python3-packages.json"</span><span class="p">,</span> <span class="n">requirements</span><span class="p">,</span> <span class="n">downloads</span>
-<span class="p">)</span>
-</pre></div>
-</div>
-<p>Save it as <code class="docutils literal notranslate"><span class="pre">build_module.py</span></code> and run it:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>uv<span class="w"> </span>run<span class="w"> </span>build_module.py
-</pre></div>
-</div>
-<p>See <a class="reference internal" href="api.html"><span class="doc">Python API</span></a> for an explanation of this script.</p>
-</section>
 <section id="installing-from-git">
-<h2>Installing from Git<a class="headerlink" href="#installing-from-git" title="Link to this heading"></a></h2>
+<h3>Installing from Git<a class="headerlink" href="#installing-from-git" title="Link to this heading"></a></h3>
 <p>It is possible to install req2flatpak from a git repository.
 This installation method is useful if you want to install and test
 a new, experimental version of req2flatpak that has not yet been officially released.</p>
@@ -162,6 +177,12 @@ for example in order to install from a forked repository of req2flatpak.
 And it is possible to specify specific branches, commits and tags,
 see <a class="reference external" href="https://pip.pypa.io/en/stable/topics/vcs-support/">pip’s documentation on VCS support</a>.</p>
 </section>
+<section id="running-req2flatpak-from-local-source-code">
+<h3>Running req2flatpak from local Source Code<a class="headerlink" href="#running-req2flatpak-from-local-source-code" title="Link to this heading"></a></h3>
+<p>If you want to work on req2flatpak’s source code,
+see <a class="reference internal" href="development.html"><span class="doc">Development</span></a> for how to set up a development environment.</p>
+</section>
+</section>
 </section>
 
 
@@ -169,7 +190,7 @@ see <a class="reference external" href="https://pip.pypa.io/en/stable/topics/vcs
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
         <a href="introduction.html" class="btn btn-neutral float-left" title="Introduction" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="api.html" class="btn btn-neutral float-right" title="Python API" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="requirements.html" class="btn btn-neutral float-right" title="Specifying Requirements" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>
