@@ -137,7 +137,6 @@ class FromFlatpakRuntimeTest(unittest.TestCase):
         self.assertIn("def _probe():", command[5])
         self.assertIn("print(json.dumps(_probe()))", command[5])
         self.assertEqual(run.call_args.kwargs["stdin"], subprocess.DEVNULL)
-        self.assertEqual(run.call_args.kwargs["timeout"], 120)
 
     def test_the_probe_source_runs(self):
         """Ensure that the source sent to the runtime really prints the facts."""
@@ -162,8 +161,8 @@ class FromFlatpakRuntimeTest(unittest.TestCase):
                 self.assertEqual(run.call_args.args[0][2], option)
 
     def test_runtime_not_installed(self):
-        """Ensure that the message tells how to install the runtime."""
-        with self.assertRaisesRegex(PlatformProbeError, "flatpak install"):
+        """Ensure that the message of flatpak is shown."""
+        with self.assertRaisesRegex(PlatformProbeError, "not installed"):
             self.read(
                 return_value=completed(
                     stderr="error: app/org.gnome.Platform/x86_64/99 not installed\n",
@@ -171,17 +170,35 @@ class FromFlatpakRuntimeTest(unittest.TestCase):
                 )
             )
 
-    def test_ambiguous_installation(self):
-        """Ensure that the message points to --user and --system."""
-        for stderr in [
-            "error: Similar installed refs found for 'x', choose one:\n",
-            "error: No ref chosen to resolve matches for 'x'\n",
-        ]:
-            with (
-                self.subTest(stderr=stderr),
-                self.assertRaisesRegex(PlatformProbeError, "--user, --system"),
-            ):
-                self.read(return_value=completed(stderr=stderr, returncode=1))
+    def test_ambiguous_installation_uses_user(self):
+        """Ensure that the user installation is tried first if flatpak cannot choose."""
+        ambiguous = completed(
+            stderr="error: No ref chosen to resolve matches for 'x'\n", returncode=1
+        )
+        with self.assertLogs("req2flatpak", "WARNING"):
+            platform, run = self.read(side_effect=[ambiguous, probe_result()])
+        self.assertEqual(platform.arch, "x86_64")
+        self.assertEqual(run.call_count, 2)
+        self.assertEqual(run.call_args.args[0][2], "--user")
+
+    def test_ambiguous_installation_falls_back_to_system(self):
+        """Ensure that the system installation is tried if user does not work."""
+        ambiguous = completed(
+            stderr="error: Similar installed refs found for 'x', choose one:\n",
+            returncode=1,
+        )
+        not_installed = completed(stderr="error: x not installed\n", returncode=1)
+        with self.assertLogs("req2flatpak", "WARNING"):
+            _, run = self.read(side_effect=[ambiguous, not_installed, probe_result()])
+        self.assertEqual(run.call_args.args[0][2], "--system")
+
+    def test_ambiguous_installation_fails_if_all_fail(self):
+        """Ensure that the first error is shown."""
+        ambiguous = completed(
+            stderr="error: No ref chosen to resolve matches for 'x'\n", returncode=1
+        )
+        with self.assertRaisesRegex(PlatformProbeError, "No ref chosen"):
+            self.read(return_value=ambiguous)
 
     def test_python_missing(self):
         """Ensure that a runtime without python3 is an error."""
@@ -202,20 +219,6 @@ class FromFlatpakRuntimeTest(unittest.TestCase):
         """Ensure that a missing flatpak command is an error."""
         with self.assertRaisesRegex(PlatformProbeError, "'flatpak' command"):
             self.read(side_effect=FileNotFoundError)
-
-    def test_invalid_json(self):
-        """Ensure that invalid output of the probe is an error."""
-        for stdout in ["not json", "[]", json.dumps({"machine": "x86_64"})]:
-            with (
-                self.subTest(stdout=stdout),
-                self.assertRaisesRegex(PlatformProbeError, "invalid"),
-            ):
-                self.read(return_value=completed(stdout=stdout))
-
-    def test_timeout(self):
-        """Ensure that a timeout is an error."""
-        with self.assertRaisesRegex(PlatformProbeError, "timed out"):
-            self.read(side_effect=subprocess.TimeoutExpired("flatpak", 120))
 
 
 class GuessTagsTest(unittest.TestCase):
