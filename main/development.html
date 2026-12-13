@@ -301,7 +301,11 @@ It skips a test case execution if the following conditions are met:</p>
 <h2>Recording Reference Data<a class="headerlink" href="#recording-reference-data" title="Link to this heading"></a></h2>
 <p>The file <code class="docutils literal notranslate"><span class="pre">tests/org.gnome.Platform-51-x86_64.platforminfo.json</span></code> is an example of a platform info file
 that was read from a real flatpak runtime. It is used by tests and in the documentation.
-Record it once by hand, with the runtime installed, and check it in.
+Record it by hand, with the runtime installed, and check it in.
+The test <code class="docutils literal notranslate"><span class="pre">test_x86_64_matches_recorded_file</span></code> compares the file with the runtime
+if the runtime is installed (it is skipped elsewhere, e.g., in CI).
+It ignores patch versions, so it only fails if the python minor version, the glibc version,
+the tags, or the names of the installed packages change. Then record the file again and keep the shortened list of tags.
 The recorded file lists more than a thousand wheel tags.
 To keep the example small, shorten the list of tags by hand to a few representative ones,
 for example the <code class="docutils literal notranslate"><span class="pre">cp314</span></code> tags for <code class="docutils literal notranslate"><span class="pre">manylinux_2_44</span></code> and <code class="docutils literal notranslate"><span class="pre">manylinux_2_17</span></code>, and <code class="docutils literal notranslate"><span class="pre">py3-none-any</span></code>.</p>
