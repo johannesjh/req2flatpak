@@ -172,7 +172,8 @@ If you are using the API, you can also skip or filter packages in your script as
 </section>
 <section id="how-do-i-pass-additional-options-to-pip-install">
 <h2>How do I pass additional options to pip install?<a class="headerlink" href="#how-do-i-pass-additional-options-to-pip-install" title="Link to this heading"></a></h2>
-<p>The generated build module runs <code class="docutils literal notranslate"><span class="pre">pip3</span> <span class="pre">install</span></code> with a fixed set of options.
+<p>The generated build module runs <code class="docutils literal notranslate"><span class="pre">pip3</span> <span class="pre">install</span></code> with a default set of options
+(including <code class="docutils literal notranslate"><span class="pre">--no-index</span></code>, <code class="docutils literal notranslate"><span class="pre">--ignore-installed</span></code> and <code class="docutils literal notranslate"><span class="pre">--no-deps</span></code>).
 You can change that command by post-processing the output of req2flatpak.
 If you are using the API, you can also change the command in your script.</p>
 <ul class="simple">

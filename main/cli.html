@@ -277,14 +277,16 @@ req2flatpak<span class="w"> </span>-r<span class="w"> </span>requirements.txt<sp
 </section>
 <section id="passing-additional-options-to-pip">
 <span id="cli-pip-options"></span><h3>Passing additional options to pip<a class="headerlink" href="#passing-additional-options-to-pip" title="Link to this heading"></a></h3>
-<p>The generated build module runs <code class="docutils literal notranslate"><span class="pre">pip3</span> <span class="pre">install</span></code> with a fixed set of options.
-Sometimes you need more options.
-A typical example is <code class="docutils literal notranslate"><span class="pre">--ignore-installed</span></code>,
-which makes pip install a package even if a package of the same name is already installed.
+<p>The generated build module runs <code class="docutils literal notranslate"><span class="pre">pip3</span> <span class="pre">install</span></code> with a default set of options,
+including <code class="docutils literal notranslate"><span class="pre">--no-index</span></code>, <code class="docutils literal notranslate"><span class="pre">--ignore-installed</span></code> and <code class="docutils literal notranslate"><span class="pre">--no-deps</span></code>.
+That is, pip installs exactly the downloads listed in the build module.
+Dependencies are not resolved by pip, because flatpak-builder builds are offline and
+all (transitive) dependencies must be listed in the build module anyway.
+Sometimes you need different options, for example to remove one of the defaults or to add another.
 The commandline interface has no option for this,
 but you can post-process the generated build module, for example with <code class="docutils literal notranslate"><span class="pre">sed</span></code>:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>req2flatpak<span class="w"> </span>-r<span class="w"> </span>requirements.txt<span class="w"> </span>-t<span class="w"> </span>org.gnome.Platform-51-x86_64.platforminfo.json<span class="w"> </span>-o<span class="w"> </span>python3-packages.json
-sed<span class="w"> </span>-i<span class="w"> </span><span class="s1">'s/pip3 install/pip3 install --ignore-installed/'</span><span class="w"> </span>python3-packages.json
+sed<span class="w"> </span>-i<span class="w"> </span><span class="s1">'s/pip3 install/pip3 install --no-warn-script-location/'</span><span class="w"> </span>python3-packages.json
 </pre></div>
 </div>
 </section>

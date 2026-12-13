@@ -93,7 +93,8 @@ If you are using the API, you can also skip or filter packages in your script as
 How do I pass additional options to pip install?
 ------------------------------------------------
 
-The generated build module runs ``pip3 install`` with a fixed set of options.
+The generated build module runs ``pip3 install`` with a default set of options
+(including ``--no-index``, ``--ignore-installed`` and ``--no-deps``).
 You can change that command by post-processing the output of req2flatpak.
 If you are using the API, you can also change the command in your script.
 

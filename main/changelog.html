@@ -91,6 +91,14 @@
 <section id="v0-5-0-unreleased">
 <h2>v0.5.0 (unreleased)<a class="headerlink" href="#v0-5-0-unreleased" title="Link to this heading"></a></h2>
 <p>Highlight: req2flatpak can read the target platform from an installed flatpak runtime.</p>
+<p>Breaking changes:</p>
+<ul class="simple">
+<li><p>The default pip command of the generated build module now includes <code class="docutils literal notranslate"><span class="pre">--ignore-installed</span></code> and <code class="docutils literal notranslate"><span class="pre">--no-deps</span></code> (#68, #89).
+Pip installs exactly the listed downloads, and no longer skips packages that exist in the build sdk but not in the runtime.
+Note that <code class="docutils literal notranslate"><span class="pre">--no-deps</span></code> is a safe default because requirements must be fully resolved and pinned anyway.
+To restore the previous behavior, modify the options passed to pip in <code class="docutils literal notranslate"><span class="pre">FlatpakGenerator.default_pip_install_template</span></code>,
+see <a class="reference internal" href="api.html#api-pip-options"><span class="std std-ref">Passing additional options to pip</span></a>.</p></li>
+</ul>
 <p>Features:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">req2flatpak</span> <span class="pre">--platform-info</span> <span class="pre">REF</span></code> reads the python version, glibc version, architecture,
@@ -110,6 +118,8 @@ Existing files keep working.</p></li>
 The python API provides <code class="docutils literal notranslate"><span class="pre">PlatformFactory.from_file</span></code>.</p></li>
 <li><p>The new methods <code class="docutils literal notranslate"><span class="pre">FlatpakGenerator.write_build_module_as_json</span></code> and <code class="docutils literal notranslate"><span class="pre">FlatpakGenerator.write_build_module_as_yaml</span></code>
 save a build module to a file or a stream. The commandline interface uses them.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">FlatpakGenerator.default_pip_install_template</span></code> can be overridden in a subclass or by assignment,
+and <code class="docutils literal notranslate"><span class="pre">FlatpakGenerator.build_module</span></code> uses it as the default.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">RequirementsFilter.omit_installed(requirements,</span> <span class="pre">platform)</span></code> leaves out the requirements that are installed already in the same version.
 <code class="docutils literal notranslate"><span class="pre">RequirementsFilter.is_installed(requirement,</span> <span class="pre">platform)</span></code> checks a single requirement.
 The documentation makes it clear that users are still expected to pre-process a list of fully resolved, pinned requirements that fit the target platform prior to using req2flatpak.</p></li>

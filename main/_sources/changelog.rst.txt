@@ -10,6 +10,14 @@ v0.5.0 (unreleased)
 
 Highlight: req2flatpak can read the target platform from an installed flatpak runtime.
 
+Breaking changes:
+
+- The default pip command of the generated build module now includes ``--ignore-installed`` and ``--no-deps`` (#68, #89).
+  Pip installs exactly the listed downloads, and no longer skips packages that exist in the build sdk but not in the runtime.
+  Note that ``--no-deps`` is a safe default because requirements must be fully resolved and pinned anyway.
+  To restore the previous behavior, modify the options passed to pip in ``FlatpakGenerator.default_pip_install_template``,
+  see :ref:`Passing additional options to pip <api-pip-options>`.
+
 Features:
 
 - ``req2flatpak --platform-info REF`` reads the python version, glibc version, architecture,
@@ -29,6 +37,8 @@ Features:
   The python API provides ``PlatformFactory.from_file``.
 - The new methods ``FlatpakGenerator.write_build_module_as_json`` and ``FlatpakGenerator.write_build_module_as_yaml``
   save a build module to a file or a stream. The commandline interface uses them.
+- ``FlatpakGenerator.default_pip_install_template`` can be overridden in a subclass or by assignment,
+  and ``FlatpakGenerator.build_module`` uses it as the default.
 - ``RequirementsFilter.omit_installed(requirements, platform)`` leaves out the requirements that are installed already in the same version.
   ``RequirementsFilter.is_installed(requirement, platform)`` checks a single requirement.
   The documentation makes it clear that users are still expected to pre-process a list of fully resolved, pinned requirements that fit the target platform prior to using req2flatpak.

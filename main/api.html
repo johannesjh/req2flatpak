@@ -224,9 +224,9 @@ In your script, you have all the freedom in the world to modify each step as you
 <span class="c1"># Optionally tweak the downloads list.</span>
 
 <span class="c1"># Optionally modify the commandline options that will be passed to pip-install</span>
-<span class="c1"># by defining a custom pip_install template. E.g., to ignore preinstalled packages:</span>
+<span class="c1"># by defining a custom pip_install template. E.g., to silence pip warnings about the script location:</span>
 <span class="n">custom_template</span> <span class="o">=</span> <span class="n">FlatpakGenerator</span><span class="o">.</span><span class="n">default_pip_install_template</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span>
-    <span class="s2">"pip3 install"</span><span class="p">,</span> <span class="s2">"pip3 install --ignore-installed"</span>
+    <span class="s2">"pip3 install"</span><span class="p">,</span> <span class="s2">"pip3 install --no-warn-script-location"</span>
 <span class="p">)</span>
 
 <span class="c1"># Generate the flatpak build module:</span>
@@ -913,11 +913,14 @@ that will instruct flatpak-builder to install the required python packages.</p>
 or <code class="docutils literal notranslate"><span class="pre">write_build_module_as_yaml</span></code>, which needs the optional <code class="docutils literal notranslate"><span class="pre">pyyaml</span></code> package.
 The methods <code class="docutils literal notranslate"><span class="pre">build_module_as_str</span></code> and <code class="docutils literal notranslate"><span class="pre">build_module_as_yaml_str</span></code> return the text instead.</p>
 <p id="api-pip-options"><strong>Passing additional options to pip.</strong>
-The generated build module runs <code class="docutils literal notranslate"><span class="pre">pip3</span> <span class="pre">install</span></code> with a fixed set of options.
-Sometimes you need more options.
-A typical example is <code class="docutils literal notranslate"><span class="pre">--ignore-installed</span></code>,
-which makes pip install a package even if a package of the same name is already installed.
-To change the command, modify the <code class="docutils literal notranslate"><span class="pre">pip_install_template</span></code>:</p>
+The generated build module runs <code class="docutils literal notranslate"><span class="pre">pip3</span> <span class="pre">install</span></code> with a default set of options,
+including <code class="docutils literal notranslate"><span class="pre">--no-index</span></code>, <code class="docutils literal notranslate"><span class="pre">--ignore-installed</span></code> and <code class="docutils literal notranslate"><span class="pre">--no-deps</span></code>.
+That is, pip installs exactly the downloads listed in the build module.
+Dependencies are not resolved by pip, because flatpak-builder builds are offline and
+all (transitive) dependencies must be listed in the build module anyway.
+This relies on requirements being fully resolved and pinned, see <a class="reference internal" href="requirements.html"><span class="doc">Specifying Requirements</span></a>.
+Sometimes you need different options, for example to remove one of the defaults or to add another.
+To change the command for one call, modify the <code class="docutils literal notranslate"><span class="pre">pip_install_template</span></code> and pass it as an argument:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">platforms</span> <span class="o">=</span> <span class="p">[</span><span class="n">PlatformFactory</span><span class="o">.</span><span class="n">from_string</span><span class="p">(</span><span class="s2">"cp314-x86_64"</span><span class="p">)]</span>
 <span class="n">requirements</span> <span class="o">=</span> <span class="n">RequirementsParser</span><span class="o">.</span><span class="n">parse_file</span><span class="p">(</span><span class="s2">"requirements.txt"</span><span class="p">)</span>
 <span class="n">releases</span> <span class="o">=</span> <span class="n">PypiClient</span><span class="o">.</span><span class="n">get_releases</span><span class="p">(</span><span class="n">requirements</span><span class="p">)</span>
@@ -929,15 +932,18 @@ To change the command, modify the <code class="docutils literal notranslate"><sp
 
 <span class="c1"># The build module runs a pip command to install the downloaded packages.</span>
 <span class="c1"># To change it, pass your own command as the pip_install_template argument.</span>
-<span class="c1"># Here, the default command is extended by one option:</span>
+<span class="c1"># Here, the default command is modified: one option is removed and one is added:</span>
 <span class="n">pip_install_template</span> <span class="o">=</span> <span class="n">FlatpakGenerator</span><span class="o">.</span><span class="n">default_pip_install_template</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span>
-    <span class="s2">"pip3 install"</span><span class="p">,</span> <span class="s2">"pip3 install --ignore-installed"</span>
-<span class="p">)</span>
+    <span class="s2">" --no-deps"</span><span class="p">,</span> <span class="s2">""</span>
+<span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"pip3 install"</span><span class="p">,</span> <span class="s2">"pip3 install --no-warn-script-location"</span><span class="p">)</span>
 <span class="n">build_module</span> <span class="o">=</span> <span class="n">FlatpakGenerator</span><span class="o">.</span><span class="n">build_module</span><span class="p">(</span>
     <span class="n">requirements</span><span class="p">,</span> <span class="n">downloads</span><span class="p">,</span> <span class="n">pip_install_template</span><span class="o">=</span><span class="n">pip_install_template</span>
 <span class="p">)</span>
 </pre></div>
 </div>
+<p>To change the default for all calls,
+override <code class="docutils literal notranslate"><span class="pre">default_pip_install_template</span></code> in a subclass of <code class="docutils literal notranslate"><span class="pre">FlatpakGenerator</span></code>, or assign a new value to it.
+Passing the template as an argument is clearer if you generate only one build module.</p>
 <p>Documentation of all methods provided by the <code class="docutils literal notranslate"><span class="pre">FlatpakGenerator</span></code> class:</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="req2flatpak.FlatpakGenerator">
@@ -945,7 +951,7 @@ To change the command, modify the <code class="docutils literal notranslate"><sp
 <dd><p>Provides methods for generating a flatpak-builder build module.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="req2flatpak.FlatpakGenerator.build_module">
-<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">build_module</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">requirements</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Iterable</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#req2flatpak.Requirement" title="req2flatpak.Requirement"><span class="pre">Requirement</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">downloads</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Iterable</span><span class="p"><span class="pre">[</span></span><span class="pre">Download</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">module_name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'python3-package-installation'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pip_install_template</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'pip3</span> <span class="pre">install</span> <span class="pre">--verbose</span> <span class="pre">--exists-action=i</span> <span class="pre">--no-index</span> <span class="pre">--find-links=&quot;file://${PWD}&quot;</span> <span class="pre">--prefix=${FLATPAK_DEST}</span> <span class="pre">--no-build-isolation</span> <span class="pre">'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">dict</span></span></span><a class="headerlink" href="#req2flatpak.FlatpakGenerator.build_module" title="Link to this definition"></a></dt>
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">build_module</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">requirements</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Iterable</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#req2flatpak.Requirement" title="req2flatpak.Requirement"><span class="pre">Requirement</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">downloads</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Iterable</span><span class="p"><span class="pre">[</span></span><span class="pre">Download</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">module_name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'python3-package-installation'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pip_install_template</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">dict</span></span></span><a class="headerlink" href="#req2flatpak.FlatpakGenerator.build_module" title="Link to this definition"></a></dt>
 <dd><p>Generate a build module for inclusion in a flatpak-builder build manifest.</p>
 </dd></dl>
 
@@ -969,8 +975,11 @@ The <code class="docutils literal notranslate"><span class="pre">indent</span></
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="req2flatpak.FlatpakGenerator.default_pip_install_template">
-<span class="sig-name descname"><span class="pre">default_pip_install_template</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'pip3</span> <span class="pre">install</span> <span class="pre">--verbose</span> <span class="pre">--exists-action=i</span> <span class="pre">--no-index</span> <span class="pre">--find-links=&quot;file://${PWD}&quot;</span> <span class="pre">--prefix=${FLATPAK_DEST}</span> <span class="pre">--no-build-isolation</span> <span class="pre">'</span></span><a class="headerlink" href="#req2flatpak.FlatpakGenerator.default_pip_install_template" title="Link to this definition"></a></dt>
-<dd><p>The default pip command. To use another command, pass it as <code class="docutils literal notranslate"><span class="pre">pip_install_template</span></code> argument.</p>
+<span class="sig-name descname"><span class="pre">default_pip_install_template</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'pip3</span> <span class="pre">install</span> <span class="pre">--verbose</span> <span class="pre">--exists-action=i</span> <span class="pre">--ignore-installed</span> <span class="pre">--no-deps</span> <span class="pre">--no-index</span> <span class="pre">--find-links=&quot;file://${PWD}&quot;</span> <span class="pre">--prefix=${FLATPAK_DEST}</span> <span class="pre">--no-build-isolation</span> <span class="pre">'</span></span><a class="headerlink" href="#req2flatpak.FlatpakGenerator.default_pip_install_template" title="Link to this definition"></a></dt>
+<dd><p>The default pip command, used if <code class="docutils literal notranslate"><span class="pre">pip_install_template</span></code> is not passed to <code class="docutils literal notranslate"><span class="pre">build_module</span></code>.</p>
+<p>It installs exactly the listed downloads: <code class="docutils literal notranslate"><span class="pre">--no-deps</span></code> since offline builds need all dependencies listed anyway,
+<code class="docutils literal notranslate"><span class="pre">--ignore-installed</span></code> so that packages only the sdk has are not skipped.
+Override it in a subclass, or assign a new value, to change the default.</p>
 </dd></dl>
 
 <dl class="py method">
