@@ -28,10 +28,14 @@ class FlatpakRuntimeIntegrationTest(unittest.TestCase):
         with open(RECORDED, encoding="utf-8") as file:
             recorded = json.load(file)
         self.assertEqual(platform.arch, "x86_64")
-        self.assertEqual(platform.python_version, recorded["python_version"])
+        # Note, the following test assertions only compare minor-versions,
+        # but accept mismatching patch-versions because these can change at any time.
+        self.assertEqual(platform.python_version[:2], recorded["python_version"][:2])
         self.assertEqual(platform.glibc_version, recorded["glibc_version"])
         self.assertLessEqual(set(recorded["python_tags"]), set(platform.python_tags))
-        self.assertEqual(platform.installed_packages, recorded["installed_packages"])
+        self.assertEqual(
+            set(platform.installed_packages), set(recorded["installed_packages"])
+        )
 
     @requires_flatpak_runtime("org.gnome.Platform/aarch64/51")
     def test_aarch64(self):

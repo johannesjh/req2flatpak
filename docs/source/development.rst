@@ -149,7 +149,11 @@ Recording Reference Data
 
 The file ``tests/org.gnome.Platform-51-x86_64.platforminfo.json`` is an example of a platform info file
 that was read from a real flatpak runtime. It is used by tests and in the documentation.
-Record it once by hand, with the runtime installed, and check it in.
+Record it by hand, with the runtime installed, and check it in.
+The test ``test_x86_64_matches_recorded_file`` compares the file with the runtime
+if the runtime is installed (it is skipped elsewhere, e.g., in CI).
+It ignores patch versions, so it only fails if the python minor version, the glibc version,
+the tags, or the names of the installed packages change. Then record the file again and keep the shortened list of tags.
 The recorded file lists more than a thousand wheel tags.
 To keep the example small, shorten the list of tags by hand to a few representative ones,
 for example the ``cp314`` tags for ``manylinux_2_44`` and ``manylinux_2_17``, and ``py3-none-any``.
