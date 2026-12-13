@@ -11,15 +11,14 @@ Multiple installation methods are available.
 Write your own Script that calls req2flatpak's Python API
 ---------------------------------------------------------
 
-Writing your own script that calls req2flatpak's Python API is a great way to get started.
-One of the easiest options to do so is as in the following exemplary ``build_module.py``:
+It is possible to just start using req2flatpak's API without any explicit installation steps
+by writing a script as in the following example ``build_module.py``:
 
-.. literalinclude:: ../../tests/test_docs_api.py
-   :start-after: docs_getting_started_start
-   :end-before: docs_getting_started_end
-   :prepend: #!/usr/bin/env -S uv run --script
+.. literalinclude:: ../../README.rst
+   :start-after: :name: docs_readme_python
+   :end-before: .. docs_readme_python_end
    :language: python
-   :dedent:
+   :dedent: 3
 
 
 You can then execute your script as follows:
@@ -39,7 +38,7 @@ You can then execute your script as follows:
 The advantage of running the script using uv
 (instead of calling python directly)
 is that uv automatically installs the dependencies that your script needs.
-This means you don't have to bother with any installation steps.
+This means you get started quickly without having to bother with installation steps.
 
 
 .. _running-without-installing:
@@ -47,10 +46,10 @@ This means you don't have to bother with any installation steps.
 Run req2flatpak's CLI
 ----------------------
 
-Running req2flatpak using ``uvx`` or ``pipx`` is a great way to get started
-with using req2flatpak's CLI.
-
-For example:
+It is possible to start using req2flatpak's CLI without any explicit installation stepts
+by executing req2flatpak using ``uvx`` or ``pipx``.
+You could, for example, write a Makefile with commands that invoke req2flatpak
+through uvx or pipx, e.g.:
 
 .. code-block:: bash
 
@@ -60,14 +59,16 @@ For example:
 
 The benefit of running req2flatpak using uv or pipx is that these tools
 automatically install all the dependencies that req2flatpak needs.
-This means you don't have to bother with any installation steps.
+This means you get started quickly without having to bother with installation steps.
+
+For how to use the CLI, see :doc:`cli`.
 
 
 Other installation methods
 --------------------------
 
 Since req2flatpak is just a regular python package,
-many more options exist for how it can be installed.
+many more options exist for how you can install it on your system.
 
 
 Installing the Python Package

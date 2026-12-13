@@ -1,7 +1,7 @@
 """Tests to protect the code examples in the commandline guide.
 
 The documentation in the commandline guide (see ``cli.rst``) includes verbatim
-code snippets from the test cases of this module. The snippets to be included are
+code snippets from the test cases of this module, and from ``README.rst`` (see ``readme_snippet``). The snippets to be included are
 marked with start and end markers such as ``docs_cli_<name>_start`` and ``docs_cli_<name>_end``.
 
 The test cases make sure that the code snippets in the documentation keep working
@@ -31,7 +31,7 @@ from unittest.mock import patch
 from req2flatpak import PypiClient
 
 from . import test_cli
-from .test_docs_api import pypi_response
+from .test_docs_api import pypi_response, readme_snippet
 
 PLATFORM_INFO_FIXTURE = Path(__file__).parent / (
     "org.gnome.Platform-51-x86_64.platforminfo.json"
@@ -44,12 +44,12 @@ def run_snippet(snippet: str) -> str:
     This is a helper function to allow running and testing shell commands
     from the documentation in the test cases here.
 
-    The snippet has one plain command per line.
+    The snippet has one plain command per line (or several, joined by a trailing backslash).
     Pipes and redirections or other advanced shell features are not supported.
     ``req2flatpak`` runs in-process, other commands (e.g. ``sed``) run for real.
     """
     stdout = ""
-    for line in snippet.splitlines():
+    for line in snippet.replace("\\\n", " ").splitlines():
         args = shlex.split(line, comments=True)
         if not args:
             continue
@@ -99,11 +99,7 @@ class CliDocsTest(unittest.TestCase):
 
     def test_platform_info(self):
         """Record a platform info file; its documented content matches the real one."""
-        snippet = """
-        # docs_cli_platform_info_start
-        req2flatpak --platform-info org.gnome.Platform//51 --user -o org.gnome.Platform-51-x86_64.platforminfo.json
-        # docs_cli_platform_info_end
-        """
+        snippet = readme_snippet("cli_platform_info")
         with patch(
             "subprocess.run",
             return_value=test_cli.PlatformInfoTest.canned_flatpak_result,
@@ -124,7 +120,7 @@ class CliDocsTest(unittest.TestCase):
           ],
           "arch": "x86_64",
           "glibc_version": "2.44",
-          "runtime": "org.gnome.Platform//51",
+          "runtime": "org.gnome.Platform/x86_64/51",
           "installed_packages": {"jinja2": "3.1.6"}
         }
         # docs_cli_platform_info_file_end
@@ -139,20 +135,23 @@ class CliDocsTest(unittest.TestCase):
         documented["python_tags"].remove("...")
         self.assertEqual(recorded, documented)
 
-    def test_generate_build_module(self):
-        """Generate the build module, optionally skipping packages."""
-        self.write_platform_info_files()
-        snippet = """
-        # docs_cli_generate_start
-        req2flatpak -r requirements.txt \
-          -t org.gnome.Platform-51-x86_64.platforminfo.json org.gnome.Platform-51-aarch64.platforminfo.json \
-          -o python3-packages.json
-        # docs_cli_generate_end
-        """
-        run_snippet(snippet)
-        build_module = Path("python3-packages.json").read_text(encoding="utf-8")
-        self.assertIn("jinja2", build_module)
+    def test_readme_example(self):
+        """Run the commandline example from the README: record the platform, generate the module."""
+        with patch(
+            "subprocess.run",
+            return_value=test_cli.PlatformInfoTest.canned_flatpak_result,
+        ):
+            run_snippet(readme_snippet("cli_platform_info"))
+        self.assertTrue(
+            Path("org.gnome.Platform-51-aarch64.platforminfo.json").exists()
+        )
+        run_snippet(readme_snippet("cli_generate"))
+        build_module = json.loads(Path("python3-packages.json").read_text())
+        self.assertIn("requests", build_module["build-commands"][0])
 
+    def test_skip_packages(self):
+        """Skip packages when generating the build module."""
+        self.write_platform_info_files()
         snippet = """
         # docs_cli_skip_start
         sed -i -E '/^(jinja2|markupsafe)==/Id' requirements.txt
