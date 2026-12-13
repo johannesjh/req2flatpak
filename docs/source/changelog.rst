@@ -5,7 +5,7 @@ Changelog
    This changelog is written by hand.
    Newest releases are added to the top of the file.
 
-v0.5.0 (unreleased)
+v0.5.0 (2026-12-13)
 -------------------
 
 Highlight: req2flatpak can read the target platform from an installed flatpak runtime.
