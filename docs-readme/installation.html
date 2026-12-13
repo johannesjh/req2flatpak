@@ -1,0 +1,269 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Installation &mdash; req2flatpak 0.5.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=1dd76d02"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Specifying Requirements" href="requirements.html" />
+    <link rel="prev" title="Introduction" href="introduction.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            req2flatpak
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="introduction.html">Introduction</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Installation</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#write-your-own-script-that-calls-req2flatpak-s-python-api">Write your own Script that calls req2flatpak’s Python API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#run-req2flatpak-s-cli">Run req2flatpak’s CLI</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#other-installation-methods">Other installation methods</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#installing-the-python-package">Installing the Python Package</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#installing-from-git">Installing from Git</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#running-req2flatpak-from-local-source-code">Running req2flatpak from local Source Code</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="requirements.html">Specifying Requirements</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api.html">Python API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cli.html">Commandline Interface (CLI)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="faq.html">Frequently Asked Questions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="related-work.html">Related Work</a></li>
+<li class="toctree-l1"><a class="reference internal" href="development.html">Development</a></li>
+<li class="toctree-l1"><a class="reference internal" href="changelog.html">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">req2flatpak</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Installation</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/installation.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="installation">
+<h1>Installation<a class="headerlink" href="#installation" title="Link to this heading"></a></h1>
+<p>Installing req2flatpak is easy.
+It is a simple python package with very few dependencies.
+Multiple installation methods are available.</p>
+<section id="write-your-own-script-that-calls-req2flatpak-s-python-api">
+<span id="running-your-script-without-installation"></span><h2>Write your own Script that calls req2flatpak’s Python API<a class="headerlink" href="#write-your-own-script-that-calls-req2flatpak-s-python-api" title="Link to this heading"></a></h2>
+<p>It is possible to just start using req2flatpak’s API without any explicit installation steps
+by writing a script as in the following example <code class="docutils literal notranslate"><span class="pre">build_module.py</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="ch">#!/usr/bin/env -S uv run --script</span>
+<span class="c1"># /// script</span>
+<span class="c1"># dependencies = ["req2flatpak"]</span>
+<span class="c1"># ///</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">req2flatpak</span>
+
+<span class="c1"># 1. Read the pinned requirements.</span>
+<span class="n">requirements</span> <span class="o">=</span> <span class="n">req2flatpak</span><span class="o">.</span><span class="n">RequirementsParser</span><span class="o">.</span><span class="n">parse_file</span><span class="p">(</span><span class="s2">"requirements.txt"</span><span class="p">)</span>
+
+<span class="c1"># 2. Read the target platforms from the flatpak runtime, one per architecture.</span>
+<span class="n">platforms</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="n">req2flatpak</span><span class="o">.</span><span class="n">PlatformFactory</span><span class="o">.</span><span class="n">from_flatpak_runtime</span><span class="p">(</span><span class="s2">"org.gnome.Platform/x86_64/51"</span><span class="p">),</span>
+    <span class="n">req2flatpak</span><span class="o">.</span><span class="n">PlatformFactory</span><span class="o">.</span><span class="n">from_flatpak_runtime</span><span class="p">(</span><span class="s2">"org.gnome.Platform/aarch64/51"</span><span class="p">),</span>
+<span class="p">]</span>
+
+<span class="c1"># 3. Generate the flatpak-builder build module.</span>
+<span class="n">releases</span> <span class="o">=</span> <span class="n">req2flatpak</span><span class="o">.</span><span class="n">PypiClient</span><span class="o">.</span><span class="n">get_releases</span><span class="p">(</span><span class="n">requirements</span><span class="p">)</span>
+<span class="n">downloads</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="n">req2flatpak</span><span class="o">.</span><span class="n">DownloadChooser</span><span class="o">.</span><span class="n">wheel_or_sdist</span><span class="p">(</span><span class="n">release</span><span class="p">,</span> <span class="n">platform</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">release</span> <span class="ow">in</span> <span class="n">releases</span>
+    <span class="k">for</span> <span class="n">platform</span> <span class="ow">in</span> <span class="n">platforms</span>
+<span class="p">}</span>
+<span class="n">req2flatpak</span><span class="o">.</span><span class="n">FlatpakGenerator</span><span class="o">.</span><span class="n">write_build_module_as_json</span><span class="p">(</span>
+    <span class="s2">"python3-packages.json"</span><span class="p">,</span> <span class="n">requirements</span><span class="p">,</span> <span class="n">downloads</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p>You can then execute your script as follows:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># call the script via uv:</span>
+uv<span class="w"> </span>run<span class="w"> </span>build_module.py
+
+<span class="c1"># or make the script executable...</span>
+chmod<span class="w"> </span>+x<span class="w"> </span>build_module.py
+
+<span class="c1"># ...to be able to call it directly:</span>
+./build_module.py
+</pre></div>
+</div>
+<p>The advantage of running the script using uv
+(instead of calling python directly)
+is that uv automatically installs the dependencies that your script needs.
+This means you get started quickly without having to bother with installation steps.</p>
+</section>
+<section id="run-req2flatpak-s-cli">
+<span id="running-without-installing"></span><h2>Run req2flatpak’s CLI<a class="headerlink" href="#run-req2flatpak-s-cli" title="Link to this heading"></a></h2>
+<p>It is possible to start using req2flatpak’s CLI without any explicit installation stepts
+by executing req2flatpak using <code class="docutils literal notranslate"><span class="pre">uvx</span></code> or <code class="docutils literal notranslate"><span class="pre">pipx</span></code>.
+You could, for example, write a Makefile with commands that invoke req2flatpak
+through uvx or pipx, e.g.:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>uvx<span class="w"> </span>req2flatpak<span class="w"> </span>--help
+pipx<span class="w"> </span>run<span class="w"> </span>req2flatpak<span class="w"> </span>--help
+</pre></div>
+</div>
+<p>The benefit of running req2flatpak using uv or pipx is that these tools
+automatically install all the dependencies that req2flatpak needs.
+This means you get started quickly without having to bother with installation steps.</p>
+<p>For how to use the CLI, see <a class="reference internal" href="cli.html"><span class="doc">Commandline Interface (CLI)</span></a>.</p>
+</section>
+<section id="other-installation-methods">
+<h2>Other installation methods<a class="headerlink" href="#other-installation-methods" title="Link to this heading"></a></h2>
+<p>Since req2flatpak is just a regular python package,
+many more options exist for how you can install it on your system.</p>
+<section id="installing-the-python-package">
+<h3>Installing the Python Package<a class="headerlink" href="#installing-the-python-package" title="Link to this heading"></a></h3>
+<p>You can install req2flatpak as you would any other python package.</p>
+<p>For example:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>req2flatpak
+req2flatpak<span class="w"> </span>--help
+</pre></div>
+</div>
+<p>The first command will install the latest release of req2flatpak.
+The second command will display req2flatpak’s help,
+allowing you to verify that req2flatpak was installed successfully.</p>
+</section>
+<section id="installing-from-git">
+<h3>Installing from Git<a class="headerlink" href="#installing-from-git" title="Link to this heading"></a></h3>
+<p>It is possible to install req2flatpak from a git repository.
+This installation method is useful if you want to install and test
+a new, experimental version of req2flatpak that has not yet been officially released.</p>
+<p>To install req2flatpak from a git repository, run this command:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>git+https://github.com/johannesjh/req2flatpak
+</pre></div>
+</div>
+<p>The above command will install req2flatpak from the git repository’s main branch.</p>
+<p>You can, of course, specify other git repositories,
+for example in order to install from a forked repository of req2flatpak.
+And it is possible to specify specific branches, commits and tags,
+see <a class="reference external" href="https://pip.pypa.io/en/stable/topics/vcs-support/">pip’s documentation on VCS support</a>.</p>
+</section>
+<section id="running-req2flatpak-from-local-source-code">
+<h3>Running req2flatpak from local Source Code<a class="headerlink" href="#running-req2flatpak-from-local-source-code" title="Link to this heading"></a></h3>
+<p>If you want to work on req2flatpak’s source code,
+see <a class="reference internal" href="development.html"><span class="doc">Development</span></a> for how to set up a development environment.</p>
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="introduction.html" class="btn btn-neutral float-left" title="Introduction" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="requirements.html" class="btn btn-neutral float-right" title="Specifying Requirements" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2022-2024, johannesjh.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>  
+<div
+  id="other-versions-div"
+  class="rst-versions"
+  data-toggle="rst-versions"
+  role="note"
+  aria-label="Versions"
+  style="visibility: hidden"
+>
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    <span class="fa fa-book"> Other Versions</span>
+    
+    <span class="fa fa-caret-down"></span>
+  </span>
+  <div class="rst-other-versions">
+    <dl id="other-versions-dl"></dl>
+  </div>
+</div>
+<script>
+  function addVersion(name) {
+    var dd = document.createElement("dd");
+    var a = document.createElement("a");
+    a.href = "../" + name;
+    a.innerText = name;
+    dd.appendChild(a);
+    document.getElementById("other-versions-dl").appendChild(dd);
+  }
+  // Get versions.txt and add a version for each line
+  fetch("../versions.txt").then((response) => {
+    if (response.ok) {
+      document.getElementById("other-versions-div").style.visibility =
+        "visible";
+      return response
+        .text()
+        .then((text) =>
+          text.split(/\r?\n/).filter(Boolean).forEach(addVersion),
+        );
+    }
+  });
+</script>
+
+
+</body>
+</html>
