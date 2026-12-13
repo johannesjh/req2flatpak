@@ -313,7 +313,7 @@ sed<span class="w"> </span>-i<span class="w"> </span><span class="s1">'s/pip3 in
                    <span class="p">[</span><span class="o">--</span><span class="n">cache</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">yaml</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">outfile</span> <span class="p">[</span><span class="n">OUTFILE</span><span class="p">]]</span> <span class="p">[</span><span class="o">--</span><span class="n">indent</span> <span class="n">N</span><span class="p">]</span>
                    <span class="p">[</span><span class="o">--</span><span class="n">platform</span><span class="o">-</span><span class="n">info</span> <span class="p">[</span><span class="n">REF</span><span class="p">]]</span>
                    <span class="p">[</span><span class="o">--</span><span class="n">user</span> <span class="o">|</span> <span class="o">--</span><span class="n">system</span> <span class="o">|</span> <span class="o">--</span><span class="n">installation</span> <span class="n">NAME</span><span class="p">]</span>
-                   <span class="p">[</span><span class="o">--</span><span class="n">installed</span><span class="o">-</span><span class="n">packages</span><span class="p">]</span>
+                   <span class="p">[</span><span class="o">--</span><span class="n">installed</span><span class="o">-</span><span class="n">packages</span> <span class="p">[</span><span class="n">REF</span><span class="p">]]</span>
 </pre></div>
 </div>
 <section id="req2flatpak-named-arguments">
@@ -361,18 +361,19 @@ of this machine).</p>
 </dd>
 <dt><kbd>--user</kbd></dt>
 <dd><p>Read the runtime given as REF from the flatpak user installation.</p>
-<p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
 </dd>
 <dt><kbd>--system</kbd></dt>
 <dd><p>Read the runtime given as REF from the flatpak system installation.</p>
-<p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
 </dd>
 <dt><kbd>--installation</kbd></dt>
 <dd><p>Read the runtime given as REF from the named flatpak installation.</p>
 </dd>
 <dt><kbd>--installed-packages</kbd></dt>
-<dd><p>Prints installed packages in requirements.txt format.</p>
-<p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
+<dd><blockquote>
+<div><p>Prints installed packages in requirements.txt format: by default
+those of the current platform. If REF is given, the packages are read
+from this installed flatpak runtime, like for –platform-info.</p>
+</div></blockquote>
 </dd>
 </dl>
 </section>

@@ -26,8 +26,9 @@ Features:
   If a runtime is installed in more than one installation and none is chosen, the user installation is used, falling back to the system installation, with a warning.
   Req2flatpak can probe runtimes with varying architectures, provided the system can run them (using flatpak's built-in qemu-user emulation).
   The python API provides ``PlatformFactory.from_flatpak_runtime`` (#99).
-- ``--platform-info`` without ``REF`` and ``--installed-packages`` now uses the same probing logic as for probing flatpak runtimes.
-  It consequently now contains additional information such as ``arch``, ``glibc_version`` and ``installed_packages``.
+- ``--platform-info`` and ``--installed-packages`` without ``REF`` now use the same probing logic as for probing flatpak runtimes.
+  ``--installed-packages`` also accepts a ``REF`` and then lists the python packages of that flatpak runtime, like ``--platform-info REF``.
+  ``--platform-info`` consequently now contains additional information such as ``arch``, ``glibc_version`` and ``installed_packages``.
 - Reading a platform no longer guesses wheel tags. If a runtime offers no way to list them, the platform has no tags and a warning is logged.
   ``PlatformFactory.guess_tags`` guesses the tags heuristically if a platform has none,
   and ``DownloadChooser.downloads`` raises a ``ValueError`` for platforms without tags.
