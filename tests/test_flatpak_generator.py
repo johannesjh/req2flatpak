@@ -27,6 +27,23 @@ class MissingDownloadGeneratorTest(unittest.TestCase):
             with self.subTest(downloads=downloads), self.assertRaises(ValueError):
                 FlatpakGenerator.build_module(self.requirements, downloads)  # ty: ignore[invalid-argument-type]
 
+    def test_default_template_can_be_overridden(self):
+        """Ensure that a subclass or an assignment changes the default template."""
+
+        class Custom(FlatpakGenerator):
+            default_pip_install_template = "custom "
+
+        self.assertTrue(
+            Custom.build_module([], [])["build-commands"][0].startswith("custom ")
+        )
+        original = FlatpakGenerator.default_pip_install_template
+        FlatpakGenerator.default_pip_install_template = "changed "
+        try:
+            command = FlatpakGenerator.build_module([], [])["build-commands"][0]
+        finally:
+            FlatpakGenerator.default_pip_install_template = original
+        self.assertTrue(command.startswith("changed "))
+
     def test_default_template_is_used_without_argument(self):
         """Ensure that the default template is used if no template is passed."""
         build_module = FlatpakGenerator.build_module([], [])

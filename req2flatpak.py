@@ -828,19 +828,27 @@ class FlatpakGenerator:
 
     default_pip_install_template: str = (
         "pip3 install --verbose --exists-action=i "
+        "--ignore-installed --no-deps "
         '--no-index --find-links="file://${PWD}" '
         "--prefix=${FLATPAK_DEST} --no-build-isolation "
     )
-    """The default pip command. To use another command, pass it as ``pip_install_template`` argument."""
+    """The default pip command, used if ``pip_install_template`` is not passed to ``build_module``.
 
-    @staticmethod
+    It installs exactly the listed downloads: ``--no-deps`` since offline builds need all dependencies listed anyway,
+    ``--ignore-installed`` so that packages only the sdk has are not skipped.
+    Override it in a subclass, or assign a new value, to change the default.
+    """
+
+    @classmethod
     def build_module(
+        cls,
         requirements: Iterable[Requirement],
         downloads: Iterable[Download],
         module_name="python3-package-installation",
-        pip_install_template: str = default_pip_install_template,
+        pip_install_template: str | None = None,
     ) -> dict:
         """Generate a build module for inclusion in a flatpak-builder build manifest."""
+        pip_install_template = pip_install_template or cls.default_pip_install_template
         downloads = list(downloads)
         if any(download is None for download in downloads):
             raise ValueError(
