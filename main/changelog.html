@@ -96,6 +96,7 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">req2flatpak</span> <span class="pre">--platform-info</span> <span class="pre">REF</span></code> reads the python version, glibc version, architecture,
 wheel tags and installed python packages from a flatpak runtime, e.g., <code class="docutils literal notranslate"><span class="pre">org.gnome.Platform//51</span></code>.
 The options <code class="docutils literal notranslate"><span class="pre">--user</span></code>, <code class="docutils literal notranslate"><span class="pre">--system</span></code> and <code class="docutils literal notranslate"><span class="pre">--installation</span></code> choose the flatpak installation.
+If a runtime is installed in more than one installation and none is chosen, the user installation is used, falling back to the system installation, with a warning.
 Req2flatpak can probe runtimes with varying architectures, provided the system can run them (using flatpak’s built-in qemu-user emulation).
 The python API provides <code class="docutils literal notranslate"><span class="pre">PlatformFactory.from_flatpak_runtime</span></code> (#99).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">--platform-info</span></code> without <code class="docutils literal notranslate"><span class="pre">REF</span></code> and <code class="docutils literal notranslate"><span class="pre">--installed-packages</span></code> now uses the same probing logic as for probing flatpak runtimes.

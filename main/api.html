@@ -574,8 +574,9 @@ logged and the platform has no tags. In this case,
 <code class="docutils literal notranslate"><span class="pre">org.gnome.Platform//51</span></code> or <code class="docutils literal notranslate"><span class="pre">org.gnome.Platform/aarch64/51</span></code>.
 An empty architecture means the architecture of the current machine.</p></li>
 <li><p><strong>installation</strong> – <code class="docutils literal notranslate"><span class="pre">&quot;user&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;system&quot;</span></code>, or the name of another
-flatpak installation. By default, flatpak chooses the installation,
-and it fails if the runtime is installed in more than one.</p></li>
+flatpak installation. By default, flatpak chooses the installation.
+If the runtime is installed more than once, the user installation is
+used, falling back to the system installation, and a warning is logged.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>

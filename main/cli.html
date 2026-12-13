@@ -164,7 +164,8 @@ req2flatpak can read platform infos from an installed flatpak runtime and save t
 <p>For this, run <code class="docutils literal notranslate"><span class="pre">req2flatpak</span> <span class="pre">--platform-info</span> <span class="pre">REF</span></code>, where <code class="docutils literal notranslate"><span class="pre">REF</span></code> is the ref of the flatpak runtime.
 The ref has the form <code class="docutils literal notranslate"><span class="pre">NAME/ARCH/BRANCH</span></code>, where an empty <code class="docutils literal notranslate"><span class="pre">ARCH</span></code> is the architecture of this machine.
 The options <code class="docutils literal notranslate"><span class="pre">--user</span></code>, <code class="docutils literal notranslate"><span class="pre">--system</span></code> and <code class="docutils literal notranslate"><span class="pre">--installation</span></code> choose the flatpak installation;
-they are required if the runtime is installed in more than one.
+if the runtime is installed in more than one, the user installation is used by default,
+falling back to the system installation, and a warning is logged.
 As an example, the following commands install the GNOME runtime in branch <code class="docutils literal notranslate"><span class="pre">51</span></code>
 and read its platform information:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>flatpak<span class="w"> </span>install<span class="w"> </span>--user<span class="w"> </span>flathub<span class="w"> </span>org.gnome.Platform//51
