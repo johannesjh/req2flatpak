@@ -143,9 +143,9 @@ class CustomizationDocsTest(unittest.TestCase):
         # Optionally tweak the downloads list.
 
         # Optionally modify the commandline options that will be passed to pip-install
-        # by defining a custom pip_install template. E.g., to ignore preinstalled packages:
+        # by defining a custom pip_install template. E.g., to silence pip warnings about the script location:
         custom_template = FlatpakGenerator.default_pip_install_template.replace(
-            "pip3 install", "pip3 install --ignore-installed"
+            "pip3 install", "pip3 install --no-warn-script-location"
         )
 
         # Generate the flatpak build module:
@@ -165,9 +165,9 @@ class CustomizationDocsTest(unittest.TestCase):
             requirements, downloads, pip_install_template=custom_template
         )
         # docs_customization_end
-        self.assertIn("--ignore-installed", build_module["build-commands"][0])
-        self.assertIn("--ignore-installed", json_str)
-        self.assertIn("--ignore-installed", yaml_str)
+        self.assertIn("--no-warn-script-location", build_module["build-commands"][0])
+        self.assertIn("--no-warn-script-location", json_str)
+        self.assertIn("--no-warn-script-location", yaml_str)
         return build_module
 
     @requires_yaml
@@ -696,7 +696,7 @@ class FlatpakGeneratorDocsTest(unittest.TestCase):
 
 
 class PipOptionsDocsTest(DocsBaseTest):
-    """Documentation test: pass additional options to pip, for example ``--ignore-installed``."""
+    """Documentation test: change the options of the pip command, for example to let pip resolve dependencies."""
 
     def example(self):
         """Show how to change the options of the pip command."""
@@ -712,10 +712,10 @@ class PipOptionsDocsTest(DocsBaseTest):
 
         # The build module runs a pip command to install the downloaded packages.
         # To change it, pass your own command as the pip_install_template argument.
-        # Here, the default command is extended by one option:
+        # Here, the default command is modified: one option is removed and one is added:
         pip_install_template = FlatpakGenerator.default_pip_install_template.replace(
-            "pip3 install", "pip3 install --ignore-installed"
-        )
+            " --no-deps", ""
+        ).replace("pip3 install", "pip3 install --no-warn-script-location")
         build_module = FlatpakGenerator.build_module(
             requirements, downloads, pip_install_template=pip_install_template
         )
@@ -726,5 +726,5 @@ class PipOptionsDocsTest(DocsBaseTest):
         """Ensure that the option ends up in the build command."""
         build_module = self.example()
         command = build_module["build-commands"][0]
-        self.assertIn("pip3 install --ignore-installed --verbose", command)
+        self.assertIn("pip3 install --no-warn-script-location --verbose", command)
         self.assertTrue(command.rstrip().endswith("foo Jinja2"))

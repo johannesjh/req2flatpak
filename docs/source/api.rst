@@ -455,17 +455,24 @@ The methods ``build_module_as_str`` and ``build_module_as_yaml_str`` return the 
 .. _api-pip-options:
 
 **Passing additional options to pip.**
-The generated build module runs ``pip3 install`` with a fixed set of options.
-Sometimes you need more options.
-A typical example is ``--ignore-installed``,
-which makes pip install a package even if a package of the same name is already installed.
-To change the command, modify the ``pip_install_template``:
+The generated build module runs ``pip3 install`` with a default set of options,
+including ``--no-index``, ``--ignore-installed`` and ``--no-deps``.
+That is, pip installs exactly the downloads listed in the build module.
+Dependencies are not resolved by pip, because flatpak-builder builds are offline and
+all (transitive) dependencies must be listed in the build module anyway.
+This relies on requirements being fully resolved and pinned, see :doc:`requirements`.
+Sometimes you need different options, for example to remove one of the defaults or to add another.
+To change the command for one call, modify the ``pip_install_template`` and pass it as an argument:
 
 .. literalinclude:: ../../tests/test_docs_api.py
    :start-after: docs_pip_options_start
    :end-before: docs_pip_options_end
    :language: python
    :dedent:
+
+To change the default for all calls,
+override ``default_pip_install_template`` in a subclass of ``FlatpakGenerator``, or assign a new value to it.
+Passing the template as an argument is clearer if you generate only one build module.
 
 
 Documentation of all methods provided by the ``FlatpakGenerator`` class:

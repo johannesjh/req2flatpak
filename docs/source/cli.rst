@@ -232,10 +232,12 @@ If you skip a package, then check whether you also want to skip its dependencies
 Passing additional options to pip
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The generated build module runs ``pip3 install`` with a fixed set of options.
-Sometimes you need more options.
-A typical example is ``--ignore-installed``,
-which makes pip install a package even if a package of the same name is already installed.
+The generated build module runs ``pip3 install`` with a default set of options,
+including ``--no-index``, ``--ignore-installed`` and ``--no-deps``.
+That is, pip installs exactly the downloads listed in the build module.
+Dependencies are not resolved by pip, because flatpak-builder builds are offline and
+all (transitive) dependencies must be listed in the build module anyway.
+Sometimes you need different options, for example to remove one of the defaults or to add another.
 The commandline interface has no option for this,
 but you can post-process the generated build module, for example with ``sed``:
 

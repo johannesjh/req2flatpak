@@ -170,9 +170,9 @@ class CliDocsTest(unittest.TestCase):
         snippet = """
         # docs_cli_pip_options_start
         req2flatpak -r requirements.txt -t org.gnome.Platform-51-x86_64.platforminfo.json -o python3-packages.json
-        sed -i 's/pip3 install/pip3 install --ignore-installed/' python3-packages.json
+        sed -i 's/pip3 install/pip3 install --no-warn-script-location/' python3-packages.json
         # docs_cli_pip_options_end
         """
         run_snippet(snippet)
         build_module = json.loads(Path("python3-packages.json").read_text())
-        self.assertIn("--ignore-installed", build_module["build-commands"][0])
+        self.assertIn("--no-warn-script-location", build_module["build-commands"][0])
