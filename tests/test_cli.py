@@ -165,9 +165,26 @@ class PlatformInfoTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertRegex(stdout, r"(?m)^packaging==\S+$")
 
+    def test_installed_packages_with_ref_probes_runtime(self):
+        """Ensure that the packages of a runtime are printed, and --user is passed."""
+        code, stdout, _ = self.run_cli_with_mocked_flatpak(
+            "--installed-packages",
+            "org.gnome.Platform//51",
+            "--user",
+            return_value=self.canned_flatpak_result,
+        )
+        self.assertEqual(code, 0)
+        self.assertRegex(stdout, r"(?m)^jinja2==\S+$")
+        self.assertNotIn("packaging==", stdout)
+        self.assertEqual(self.subprocess_run.call_args.args[0][2], "--user")
+
     def test_installation_options_without_ref_fail(self):
         """Ensure that --user and friends are rejected without a ref."""
-        for args in [("--user",), ("--platform-info", "--system")]:
+        for args in [
+            ("--user",),
+            ("--platform-info", "--system"),
+            ("--installed-packages", "--user"),
+        ]:
             with self.subTest(args=args):
                 code, _, stderr = self.run_cli_with_mocked_flatpak(*args)
                 self.assertNotEqual(code, 0)

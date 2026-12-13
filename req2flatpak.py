@@ -1029,12 +1029,16 @@ def cli_parser() -> argparse.ArgumentParser:
     installation = parser.add_mutually_exclusive_group()
     installation.add_argument(
         "--user",
-        action="store_true",
+        action="store_const",
+        dest="installation",
+        const="user",
         help="Read the runtime given as REF from the flatpak user installation.",
     )
     installation.add_argument(
         "--system",
-        action="store_true",
+        action="store_const",
+        dest="installation",
+        const="system",
         help="Read the runtime given as REF from the flatpak system installation.",
     )
     installation.add_argument(
@@ -1044,9 +1048,15 @@ def cli_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--installed-packages",
-        action="store_true",
-        default=False,
-        help="Prints installed packages in requirements.txt format.",
+        nargs="?",
+        const="",
+        default=None,
+        metavar="REF",
+        help="""
+            Prints installed packages in requirements.txt format: by default
+            those of the current platform. If REF is given, the packages are read
+            from this installed flatpak runtime, like for --platform-info.
+        """,
     )
     return parser
 
@@ -1078,46 +1088,39 @@ def main():  # pylint: disable=too-many-branches
             "Outputing YAML requires 'pyyaml' package: try 'pip install pyyaml'"
         )
 
-    # print platform info if requested, and exit
-    if (options.user or options.system or options.installation) and not (
-        options.platform_info
-    ):
-        parser.error("--user, --system and --installation require --platform-info REF")
-    if options.platform_info is not None:
-        if options.platform_info:
-            try:
+    # print platform info or installed packages if requested, and exit
+    ref = options.platform_info
+    if ref is None:
+        ref = options.installed_packages
+    if options.installation and not ref:
+        parser.error(
+            "--user, --system and --installation require "
+            "--platform-info REF or --installed-packages REF"
+        )
+    if ref is not None:
+        try:
+            if ref:
                 platform = PlatformFactory.from_flatpak_runtime(
-                    options.platform_info,
-                    installation="user"
-                    if options.user
-                    else "system"
-                    if options.system
-                    else options.installation,
+                    ref, options.installation
                 )
-            except PlatformProbeError as error:
-                parser.error(str(error))
-        else:
-            platform = PlatformFactory.from_current_interpreter()
-        info = asdict(platform)
+            else:
+                platform = PlatformFactory.from_current_interpreter()
+        except PlatformProbeError as error:
+            parser.error(str(error))
         with _open_output(options.outfile) as output_stream:
-            if options.yaml and yaml is not None:
+            if options.platform_info is None:
+                for pkg, version in platform.installed_packages.items():
+                    print(f"{pkg}=={version}", file=output_stream)
+            elif options.yaml and yaml is not None:
                 yaml.dump(
-                    info,
+                    asdict(platform),
                     output_stream,
                     default_flow_style=False,
                     sort_keys=False,
                     indent=options.indent,
                 )
             else:
-                json.dump(info, output_stream, indent=options.indent)
-        parser.exit()
-
-    # print installed packages if requested, and exit
-    if options.installed_packages:
-        pkgs = PlatformFactory.from_current_interpreter().installed_packages
-        with _open_output(options.outfile) as output_stream:
-            for pkg, version in pkgs.items():
-                print(f"{pkg}=={version}", file=output_stream)
+                json.dump(asdict(platform), output_stream, indent=options.indent)
         parser.exit()
 
     # parse requirements
