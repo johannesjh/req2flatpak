@@ -12,12 +12,11 @@ You can use the following code as an example to get started with your script.
 The code demonstrates how to generate a flatpak-builder build module
 in order to install python packages on a specific flatpak target platform.
 
-.. literalinclude:: ../../tests/test_docs_api.py
-   :start-after: docs_getting_started_start
-   :end-before: docs_getting_started_end
-   :prepend: #!/usr/bin/env -S uv run --script
+.. literalinclude:: ../../README.rst
+   :start-after: :name: docs_readme_python
+   :end-before: .. docs_readme_python_end
    :language: python
-   :dedent:
+   :dedent: 3
 
 The code starts with a header that declares req2flatpak as a dependency,
 so that you can run the script with ``uv run``, which installs req2flatpak automatically.

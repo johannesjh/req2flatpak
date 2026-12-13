@@ -96,16 +96,24 @@ It is a simple python package with very few dependencies.
 Multiple installation methods are available.</p>
 <section id="write-your-own-script-that-calls-req2flatpak-s-python-api">
 <span id="running-your-script-without-installation"></span><h2>Write your own Script that calls req2flatpak’s Python API<a class="headerlink" href="#write-your-own-script-that-calls-req2flatpak-s-python-api" title="Link to this heading"></a></h2>
-<p>Writing your own script that calls req2flatpak’s Python API is a great way to get started.
-One of the easiest options to do so is as in the following exemplary <code class="docutils literal notranslate"><span class="pre">build_module.py</span></code>:</p>
+<p>It is possible to just start using req2flatpak’s API without any explicit installation steps
+by writing a script as in the following example <code class="docutils literal notranslate"><span class="pre">build_module.py</span></code>:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="ch">#!/usr/bin/env -S uv run --script</span>
 <span class="c1"># /// script</span>
 <span class="c1"># dependencies = ["req2flatpak"]</span>
 <span class="c1"># ///</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">req2flatpak</span>
 
+<span class="c1"># 1. Read the pinned requirements.</span>
 <span class="n">requirements</span> <span class="o">=</span> <span class="n">req2flatpak</span><span class="o">.</span><span class="n">RequirementsParser</span><span class="o">.</span><span class="n">parse_file</span><span class="p">(</span><span class="s2">"requirements.txt"</span><span class="p">)</span>
-<span class="n">platforms</span> <span class="o">=</span> <span class="p">[</span><span class="n">req2flatpak</span><span class="o">.</span><span class="n">PlatformFactory</span><span class="o">.</span><span class="n">from_string</span><span class="p">(</span><span class="s2">"cp314-x86_64"</span><span class="p">)]</span>
+
+<span class="c1"># 2. Read the target platforms from the flatpak runtime, one per architecture.</span>
+<span class="n">platforms</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="n">req2flatpak</span><span class="o">.</span><span class="n">PlatformFactory</span><span class="o">.</span><span class="n">from_flatpak_runtime</span><span class="p">(</span><span class="s2">"org.gnome.Platform/x86_64/51"</span><span class="p">),</span>
+    <span class="n">req2flatpak</span><span class="o">.</span><span class="n">PlatformFactory</span><span class="o">.</span><span class="n">from_flatpak_runtime</span><span class="p">(</span><span class="s2">"org.gnome.Platform/aarch64/51"</span><span class="p">),</span>
+<span class="p">]</span>
+
+<span class="c1"># 3. Generate the flatpak-builder build module.</span>
 <span class="n">releases</span> <span class="o">=</span> <span class="n">req2flatpak</span><span class="o">.</span><span class="n">PypiClient</span><span class="o">.</span><span class="n">get_releases</span><span class="p">(</span><span class="n">requirements</span><span class="p">)</span>
 <span class="n">downloads</span> <span class="o">=</span> <span class="p">{</span>
     <span class="n">req2flatpak</span><span class="o">.</span><span class="n">DownloadChooser</span><span class="o">.</span><span class="n">wheel_or_sdist</span><span class="p">(</span><span class="n">release</span><span class="p">,</span> <span class="n">platform</span><span class="p">)</span>
@@ -131,25 +139,27 @@ chmod<span class="w"> </span>+x<span class="w"> </span>build_module.py
 <p>The advantage of running the script using uv
 (instead of calling python directly)
 is that uv automatically installs the dependencies that your script needs.
-This means you don’t have to bother with any installation steps.</p>
+This means you get started quickly without having to bother with installation steps.</p>
 </section>
 <section id="run-req2flatpak-s-cli">
 <span id="running-without-installing"></span><h2>Run req2flatpak’s CLI<a class="headerlink" href="#run-req2flatpak-s-cli" title="Link to this heading"></a></h2>
-<p>Running req2flatpak using <code class="docutils literal notranslate"><span class="pre">uvx</span></code> or <code class="docutils literal notranslate"><span class="pre">pipx</span></code> is a great way to get started
-with using req2flatpak’s CLI.</p>
-<p>For example:</p>
+<p>It is possible to start using req2flatpak’s CLI without any explicit installation stepts
+by executing req2flatpak using <code class="docutils literal notranslate"><span class="pre">uvx</span></code> or <code class="docutils literal notranslate"><span class="pre">pipx</span></code>.
+You could, for example, write a Makefile with commands that invoke req2flatpak
+through uvx or pipx, e.g.:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>uvx<span class="w"> </span>req2flatpak<span class="w"> </span>--help
 pipx<span class="w"> </span>run<span class="w"> </span>req2flatpak<span class="w"> </span>--help
 </pre></div>
 </div>
 <p>The benefit of running req2flatpak using uv or pipx is that these tools
 automatically install all the dependencies that req2flatpak needs.
-This means you don’t have to bother with any installation steps.</p>
+This means you get started quickly without having to bother with installation steps.</p>
+<p>For how to use the CLI, see <a class="reference internal" href="cli.html"><span class="doc">Commandline Interface (CLI)</span></a>.</p>
 </section>
 <section id="other-installation-methods">
 <h2>Other installation methods<a class="headerlink" href="#other-installation-methods" title="Link to this heading"></a></h2>
 <p>Since req2flatpak is just a regular python package,
-many more options exist for how it can be installed.</p>
+many more options exist for how you can install it on your system.</p>
 <section id="installing-the-python-package">
 <h3>Installing the Python Package<a class="headerlink" href="#installing-the-python-package" title="Link to this heading"></a></h3>
 <p>You can install req2flatpak as you would any other python package.</p>

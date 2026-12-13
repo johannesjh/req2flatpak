@@ -18,6 +18,20 @@ from your requirements to the build module in your manifest:
 #. Include the build module in your manifest.
 #. Update when a new runtime is released.
 
+In short, steps 2 and 3 look like this:
+
+.. literalinclude:: ../../README.rst
+   :start-after: :name: docs_readme_cli_platform_info
+   :end-before: .. docs_readme_cli_platform_info_end
+   :language: bash
+   :dedent: 3
+
+.. literalinclude:: ../../README.rst
+   :start-after: :name: docs_readme_cli_generate
+   :end-before: .. docs_readme_cli_generate_end
+   :language: bash
+   :dedent: 3
+
 
 .. _pinning-requirements:
 
@@ -90,12 +104,15 @@ falling back to the system installation, and a warning is logged.
 As an example, the following commands install the GNOME runtime in branch ``51``
 and read its platform information:
 
-.. literalinclude:: ../../tests/test_docs_cli.py
-   :start-after: docs_cli_platform_info_start
-   :end-before: docs_cli_platform_info_end
-   :prepend: flatpak install --user flathub org.gnome.Platform//51
+.. code-block:: bash
+
+   flatpak install --user flathub org.gnome.Platform//51
+
+.. literalinclude:: ../../README.rst
+   :start-after: :name: docs_readme_cli_platform_info
+   :end-before: .. docs_readme_cli_platform_info_end
    :language: bash
-   :dedent:
+   :dedent: 3
 
 To read the platform for another runtime architecture than the one of your machine,
 for example aarch64 on an x86_64 machine, install the runtime for this architecture as well
@@ -148,14 +165,14 @@ chooses suitable downloads for each of the target platforms,
 and generates a flatpak-builder build module.
 The option ``-o`` writes the build module to a file.
 
-As an example, the following command uses the two platform info files from the previous step
+As an example, the following command uses the platform info files from the previous step
 and writes the build module to ``python3-packages.json``:
 
-.. literalinclude:: ../../tests/test_docs_cli.py
-   :start-after: docs_cli_generate_start
-   :end-before: docs_cli_generate_end
+.. literalinclude:: ../../README.rst
+   :start-after: :name: docs_readme_cli_generate
+   :end-before: .. docs_readme_cli_generate_end
    :language: bash
-   :dedent:
+   :dedent: 3
 
 Note that the commandline interface installs all packages of your requirements file,
 including packages that the runtime provides already.

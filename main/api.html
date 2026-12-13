@@ -152,8 +152,16 @@ in order to install python packages on a specific flatpak target platform.</p>
 <span class="c1"># ///</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">req2flatpak</span>
 
+<span class="c1"># 1. Read the pinned requirements.</span>
 <span class="n">requirements</span> <span class="o">=</span> <span class="n">req2flatpak</span><span class="o">.</span><span class="n">RequirementsParser</span><span class="o">.</span><span class="n">parse_file</span><span class="p">(</span><span class="s2">"requirements.txt"</span><span class="p">)</span>
-<span class="n">platforms</span> <span class="o">=</span> <span class="p">[</span><span class="n">req2flatpak</span><span class="o">.</span><span class="n">PlatformFactory</span><span class="o">.</span><span class="n">from_string</span><span class="p">(</span><span class="s2">"cp314-x86_64"</span><span class="p">)]</span>
+
+<span class="c1"># 2. Read the target platforms from the flatpak runtime, one per architecture.</span>
+<span class="n">platforms</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="n">req2flatpak</span><span class="o">.</span><span class="n">PlatformFactory</span><span class="o">.</span><span class="n">from_flatpak_runtime</span><span class="p">(</span><span class="s2">"org.gnome.Platform/x86_64/51"</span><span class="p">),</span>
+    <span class="n">req2flatpak</span><span class="o">.</span><span class="n">PlatformFactory</span><span class="o">.</span><span class="n">from_flatpak_runtime</span><span class="p">(</span><span class="s2">"org.gnome.Platform/aarch64/51"</span><span class="p">),</span>
+<span class="p">]</span>
+
+<span class="c1"># 3. Generate the flatpak-builder build module.</span>
 <span class="n">releases</span> <span class="o">=</span> <span class="n">req2flatpak</span><span class="o">.</span><span class="n">PypiClient</span><span class="o">.</span><span class="n">get_releases</span><span class="p">(</span><span class="n">requirements</span><span class="p">)</span>
 <span class="n">downloads</span> <span class="o">=</span> <span class="p">{</span>
     <span class="n">req2flatpak</span><span class="o">.</span><span class="n">DownloadChooser</span><span class="o">.</span><span class="n">wheel_or_sdist</span><span class="p">(</span><span class="n">release</span><span class="p">,</span> <span class="n">platform</span><span class="p">)</span>

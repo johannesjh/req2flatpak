@@ -118,6 +118,16 @@ from your requirements to the build module in your manifest:</p>
 <li><p>Include the build module in your manifest.</p></li>
 <li><p>Update when a new runtime is released.</p></li>
 </ol>
+<p>In short, steps 2 and 3 look like this:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>req2flatpak<span class="w"> </span>--platform-info<span class="w"> </span>org.gnome.Platform/x86_64/51<span class="w"> </span>-o<span class="w"> </span>org.gnome.Platform-51-x86_64.platforminfo.json
+req2flatpak<span class="w"> </span>--platform-info<span class="w"> </span>org.gnome.Platform/aarch64/51<span class="w"> </span>-o<span class="w"> </span>org.gnome.Platform-51-aarch64.platforminfo.json
+</pre></div>
+</div>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>req2flatpak<span class="w"> </span>-r<span class="w"> </span>requirements.txt<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-t<span class="w"> </span>org.gnome.Platform-51-x86_64.platforminfo.json<span class="w"> </span>org.gnome.Platform-51-aarch64.platforminfo.json<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-o<span class="w"> </span>python3-packages.json
+</pre></div>
+</div>
 <section id="resolve-and-pin-the-requirements">
 <span id="pinning-requirements"></span><h2>1. Resolve and pin the requirements<a class="headerlink" href="#resolve-and-pin-the-requirements" title="Link to this heading"></a></h2>
 <p>req2flatpak does not resolve or pin dependencies.
@@ -169,7 +179,10 @@ falling back to the system installation, and a warning is logged.
 As an example, the following commands install the GNOME runtime in branch <code class="docutils literal notranslate"><span class="pre">51</span></code>
 and read its platform information:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>flatpak<span class="w"> </span>install<span class="w"> </span>--user<span class="w"> </span>flathub<span class="w"> </span>org.gnome.Platform//51
-req2flatpak<span class="w"> </span>--platform-info<span class="w"> </span>org.gnome.Platform//51<span class="w"> </span>--user<span class="w"> </span>-o<span class="w"> </span>org.gnome.Platform-51-x86_64.platforminfo.json
+</pre></div>
+</div>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>req2flatpak<span class="w"> </span>--platform-info<span class="w"> </span>org.gnome.Platform/x86_64/51<span class="w"> </span>-o<span class="w"> </span>org.gnome.Platform-51-x86_64.platforminfo.json
+req2flatpak<span class="w"> </span>--platform-info<span class="w"> </span>org.gnome.Platform/aarch64/51<span class="w"> </span>-o<span class="w"> </span>org.gnome.Platform-51-aarch64.platforminfo.json
 </pre></div>
 </div>
 <p>To read the platform for another runtime architecture than the one of your machine,
@@ -200,7 +213,7 @@ The previous section shows how to create such a file.</p>
 <span class="w">  </span><span class="p">],</span>
 <span class="w">  </span><span class="nt">"arch"</span><span class="p">:</span><span class="w"> </span><span class="s2">"x86_64"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"glibc_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.44"</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"runtime"</span><span class="p">:</span><span class="w"> </span><span class="s2">"org.gnome.Platform//51"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"runtime"</span><span class="p">:</span><span class="w"> </span><span class="s2">"org.gnome.Platform/x86_64/51"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"installed_packages"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"jinja2"</span><span class="p">:</span><span class="w"> </span><span class="s2">"3.1.6"</span><span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -219,7 +232,7 @@ req2flatpak queries PyPI about available downloads,
 chooses suitable downloads for each of the target platforms,
 and generates a flatpak-builder build module.
 The option <code class="docutils literal notranslate"><span class="pre">-o</span></code> writes the build module to a file.</p>
-<p>As an example, the following command uses the two platform info files from the previous step
+<p>As an example, the following command uses the platform info files from the previous step
 and writes the build module to <code class="docutils literal notranslate"><span class="pre">python3-packages.json</span></code>:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>req2flatpak<span class="w"> </span>-r<span class="w"> </span>requirements.txt<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-t<span class="w"> </span>org.gnome.Platform-51-x86_64.platforminfo.json<span class="w"> </span>org.gnome.Platform-51-aarch64.platforminfo.json<span class="w"> </span><span class="se">\</span>
