@@ -85,7 +85,8 @@ req2flatpak can read platform infos from an installed flatpak runtime and save t
 For this, run ``req2flatpak --platform-info REF``, where ``REF`` is the ref of the flatpak runtime.
 The ref has the form ``NAME/ARCH/BRANCH``, where an empty ``ARCH`` is the architecture of this machine.
 The options ``--user``, ``--system`` and ``--installation`` choose the flatpak installation;
-they are required if the runtime is installed in more than one.
+if the runtime is installed in more than one, the user installation is used by default,
+falling back to the system installation, and a warning is logged.
 As an example, the following commands install the GNOME runtime in branch ``51``
 and read its platform information:
 

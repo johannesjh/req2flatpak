@@ -15,6 +15,7 @@ Features:
 - ``req2flatpak --platform-info REF`` reads the python version, glibc version, architecture,
   wheel tags and installed python packages from a flatpak runtime, e.g., ``org.gnome.Platform//51``.
   The options ``--user``, ``--system`` and ``--installation`` choose the flatpak installation.
+  If a runtime is installed in more than one installation and none is chosen, the user installation is used, falling back to the system installation, with a warning.
   Req2flatpak can probe runtimes with varying architectures, provided the system can run them (using flatpak's built-in qemu-user emulation).
   The python API provides ``PlatformFactory.from_flatpak_runtime`` (#99).
 - ``--platform-info`` without ``REF`` and ``--installed-packages`` now uses the same probing logic as for probing flatpak runtimes.

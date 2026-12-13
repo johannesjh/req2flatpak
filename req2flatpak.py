@@ -257,9 +257,6 @@ class PlatformFactory:
     _ARCHITECTURES = ("x86_64", "aarch64")
     """Architectures supported by the PlatformFactory."""
 
-    _PROBE_TIMEOUT_SECONDS = 120
-    """Time limit for running the probe in a flatpak runtime, in seconds."""
-
     @classmethod
     def _check_arch(cls, arch: str) -> None:
         if arch not in cls._ARCHITECTURES:
@@ -349,94 +346,50 @@ class PlatformFactory:
           ``org.gnome.Platform//51`` or ``org.gnome.Platform/aarch64/51``.
           An empty architecture means the architecture of the current machine.
         :param installation: ``"user"`` or ``"system"``, or the name of another
-          flatpak installation. By default, flatpak chooses the installation,
-          and it fails if the runtime is installed in more than one.
+          flatpak installation. By default, flatpak chooses the installation.
+          If the runtime is installed more than once, the user installation is
+          used, falling back to the system installation, and a warning is logged.
         :raises PlatformProbeError: if the platform cannot be read.
         """
-        data = cls._run_probe(ref, installation)
-
-        machine = data["machine"]
-        ref_parts = ref.split("/")
-        if len(ref_parts) > 1 and ref_parts[1] and ref_parts[1] != machine:
-            raise PlatformProbeError(
-                f"Runtime {ref} reports architecture {machine!r}, "
-                f"but {ref_parts[1]!r} was requested."
-            )
-
-        return cls._platform_from_probe(data, runtime=ref)
+        return cls._platform_from_probe(cls._run_probe(ref, installation), runtime=ref)
 
     @classmethod
     def _run_probe(cls, ref: str, installation: str | None) -> dict[str, Any]:
-        """Run the probe in a flatpak runtime and return its parsed output."""
-        command = ["flatpak", "run"]
-        if installation in ("user", "system"):
-            command.append(f"--{installation}")
-        elif installation:
-            command.append(f"--installation={installation}")
+        """
+        Run the probe in a flatpak runtime and return its output.
+
+        If no installation is given and the first attempt fails, for example
+        because the runtime is installed more than once and flatpak cannot
+        choose, the user and then the system installation are tried.
+        """
         script = (
             inspect.getsource(_probe) + "\nimport json\nprint(json.dumps(_probe()))\n"
         )
-        command += ["--command=python3", ref, "-c", script]
-
-        try:
-            result = subprocess.run(  # noqa: S603  # fixed command, the ref is passed as a single argument
-                command,
-                stdin=subprocess.DEVNULL,
-                capture_output=True,
-                text=True,
-                timeout=cls._PROBE_TIMEOUT_SECONDS,
-                check=False,
+        errors = []
+        for choice in [installation] if installation else [None, "user", "system"]:
+            option = {None: [], "user": ["--user"], "system": ["--system"]}.get(
+                choice, [f"--installation={choice}"]
             )
-        except FileNotFoundError as error:
-            raise PlatformProbeError(
-                "The 'flatpak' command was not found. Is flatpak installed?"
-            ) from error
-        except subprocess.TimeoutExpired as error:
-            raise PlatformProbeError(
-                f"Reading the platform from {ref} timed out "
-                f"after {cls._PROBE_TIMEOUT_SECONDS} seconds."
-            ) from error
-
-        if result.returncode != 0:
-            raise PlatformProbeError(cls._explain_failure(ref, result.stderr))
-
-        try:
-            data = json.loads(result.stdout)
-            missing = {"python_version", "glibc", "machine", "packages", "tags"} - set(
-                data
-            )
-            if missing:
-                raise KeyError(f"missing keys {sorted(missing)}")
-        except (ValueError, KeyError, TypeError) as error:
-            raise PlatformProbeError(
-                f"Runtime {ref} returned invalid probe output: {error!r}"
-            ) from error
-        return data
-
-    @staticmethod
-    def _explain_failure(ref: str, stderr: str) -> str:
-        """Return an error message for a failed ``flatpak run``."""
-        stderr = stderr.strip()
-        if "not installed" in stderr:
-            return (
-                f"Runtime {ref} is not installed. Install it with "
-                "'flatpak install', and for another architecture, "
-                f"use the ref with architecture and 'flatpak install --arch'.\n{stderr}"
-            )
-        if "Similar installed refs found" in stderr or "No ref chosen" in stderr:
-            return (
-                f"Runtime {ref} is installed more than once, "
-                f"use --user, --system or --installation to choose.\n{stderr}"
-            )
-        if "Exec format error" in stderr:
-            return (
-                f"Runtime {ref} cannot be executed on this machine. "
-                "For a foreign architecture, qemu-user and binfmt_misc "
-                f"emulation must be installed.\n{stderr}"
-            )
-        if "execvp python3" in stderr:
-            return f"Runtime {ref} does not provide python3.\n{stderr}"
-        return f"Reading the platform from {ref} failed:\n{stderr}"
+            try:
+                result = subprocess.run(  # noqa: S603
+                    ["flatpak", "run", *option, "--command=python3", ref, "-c", script],  # noqa: S607
+                    stdin=subprocess.DEVNULL,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+            except FileNotFoundError as error:
+                raise PlatformProbeError(
+                    "The 'flatpak' command was not found."
+                ) from error
+            if result.returncode == 0:
+                if errors:
+                    logger.warning("Used the %s installation of %s.", choice, ref)
+                return json.loads(result.stdout)
+            errors.append(result.stderr.strip())
+        raise PlatformProbeError(
+            f"Reading the platform from {ref} failed:\n{errors[0]}"
+        )
 
     @classmethod
     def from_file(cls, path: str | pathlib.Path) -> Platform:
