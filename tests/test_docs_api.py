@@ -3,6 +3,9 @@
 The examples are included verbatim in the documentation, between the markers
 ``docs_<name>_start`` and ``docs_<name>_end``. The tests keep them from going stale.
 
+The getting-started example lives in ``README.rst``, from where the documentation includes it.
+Its test runs the code from the README, see ``readme_snippet``.
+
 All examples run offline: the responses of PyPI are replaced by prepared data.
 """
 
@@ -11,6 +14,7 @@ import json
 import pathlib
 import subprocess
 import tempfile
+import textwrap
 import unittest
 from collections.abc import Sequence
 from contextlib import chdir
@@ -31,6 +35,16 @@ from req2flatpak import (
 )
 
 from .markers import requires_yaml
+
+
+def readme_snippet(name: str) -> str:
+    """Return the code block ``docs_readme_<name>`` from the README, as shown in the docs.
+
+    The block starts after its ``:name:`` option and ends before the comment ``docs_readme_<name>_end``.
+    """
+    text = (Path(__file__).parent.parent / "README.rst").read_text(encoding="utf-8")
+    block = text.split(f":name: docs_readme_{name}\n")[1]
+    return textwrap.dedent(block.split(f".. docs_readme_{name}_end")[0]).strip() + "\n"
 
 
 def pypi_response(filenames: Sequence[str]) -> str:
@@ -54,29 +68,8 @@ class GettingStartedDocsTest(unittest.TestCase):
 
     pypi_url = "https://pypi.org/pypi/requests/2.28.1/json"
 
-    def example(self):
-        """Show how to get started with req2flatpak's python api."""
-        # docs_getting_started_start
-        # /// script
-        # dependencies = ["req2flatpak"]
-        # ///
-        import req2flatpak
-
-        requirements = req2flatpak.RequirementsParser.parse_file("requirements.txt")
-        platforms = [req2flatpak.PlatformFactory.from_string("cp314-x86_64")]
-        releases = req2flatpak.PypiClient.get_releases(requirements)
-        downloads = {
-            req2flatpak.DownloadChooser.wheel_or_sdist(release, platform)
-            for release in releases
-            for platform in platforms
-        }
-        req2flatpak.FlatpakGenerator.write_build_module_as_json(
-            "python3-packages.json", requirements, downloads
-        )
-        # docs_getting_started_end
-
     def test(self):
-        """Run the example in a directory with a requirements file, without network access."""
+        """Run the README example in a directory with a requirements file, without network access."""
         with (
             tempfile.TemporaryDirectory() as tmp,
             chdir(tmp),
@@ -84,20 +77,33 @@ class GettingStartedDocsTest(unittest.TestCase):
                 PypiClient.cache,
                 {
                     self.pypi_url: pypi_response(
-                        ["requests-2.28.1-py3-none-any.whl", "requests-2.28.1.tar.gz"]
+                        [
+                            "requests-2.28.1-cp314-cp314-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+                            "requests-2.28.1-cp314-cp314-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+                            "requests-2.28.1.tar.gz",
+                        ]
                     )
                 },
             ),
+            patch.object(
+                PlatformFactory,
+                "from_flatpak_runtime",
+                side_effect=lambda ref: PlatformFactory.from_string(
+                    f"cp314-{ref.split('/')[1]}"
+                ),
+            ),
         ):
             Path("requirements.txt").write_text("requests==2.28.1\n", encoding="utf-8")
-            self.example()
+            exec(readme_snippet("python"), {})  # noqa: S102
             build_module = json.loads(
                 Path("python3-packages.json").read_text(encoding="utf-8")
             )
 
         self.assertIn("requests", build_module["build-commands"][0])
-        self.assertEqual(len(build_module["sources"]), 1)
-        self.assertTrue(build_module["sources"][0]["url"].endswith(".whl"))
+        urls = [source["url"] for source in build_module["sources"]]
+        self.assertEqual(len(urls), 2)
+        self.assertTrue(any("x86_64" in url for url in urls))
+        self.assertTrue(any("aarch64" in url for url in urls))
 
 
 class CustomizationDocsTest(unittest.TestCase):

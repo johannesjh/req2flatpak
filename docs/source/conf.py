@@ -41,3 +41,7 @@ exclude_patterns = []
 # =============================================================================
 
 html_theme = "sphinx_rtd_theme"
+
+# Sphinx keeps leading and trailing blank lines of python code blocks by default,
+# which would show an empty line in the examples included from README.rst.
+highlight_options = {"python": {"stripnl": True}}
